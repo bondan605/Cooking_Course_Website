@@ -1,0 +1,43 @@
+@namespace Frontend.Components.Layout
+@inherits LayoutComponentBase
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+
+    <!-- Header -->
+    <MudGrid AlignItems="Center" Justify="Justify.SpaceBetween" 
+             Style="height:86px; padding:8px 50px;">
+        <MudItem>
+            <div style="display:inline-block; cursor:pointer;" @onclick="GoToHome">
+                <MudImage Src="images/Soup_Logo.svg" Alt="Logo" Style="width:100px; height:auto;" />
+            </div>
+        </MudItem>
+        <MudItem>
+            <MudStack Row Spacing="2">
+                <MudButton Variant="Variant.Outlined" class="btn" Style="width:175px;" OnClick="GoToLogin">Login</MudButton>
+                <MudButton Variant="Variant.Filled" class="btn-primary" Style="width:175px;" OnClick="GoToRegister">Register</MudButton>
+            </MudStack>
+@inject NavigationManager Navigation
+@code {
+    private void GoToLogin()
+    {
+        Navigation.NavigateTo("/login");
+    }
+
+    private void GoToRegister()
+    {
+        Navigation.NavigateTo("/register");
+    }
+
+        private void GoToHome()
+    {
+        Navigation.NavigateTo("/");
+    }
+}
+        </MudItem>
+    </MudGrid>
+
+    <!-- Body halaman (form login / register) -->
+    <MudContainer Class="container">
+        @Body
+    </MudContainer>
+</MudContainer>

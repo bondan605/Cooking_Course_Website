@@ -1,0 +1,381 @@
+﻿@page "/courses"
+@layout AdminLayout
+@using Frontend.Models
+@using Frontend.Services
+@using Frontend.Services.Interface
+@inject IDialogService DialogService
+@inject ICourseService CourseService
+@inject CourseSecureService CourseSecureService
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+@inject ITokenService TokenService
+@inject AuthenticationStateService AuthState
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment WebHostEnvironment
+
+<style>
+    .table-outline {
+        border: 2px solid #81C784;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    .table-header {
+        color: white !important;
+        background-color: #81C784 !important;
+        text-align: center !important;
+    }
+
+    .table-data {
+        overflow-wrap: break-word;
+        white-space: normal;
+    }
+    *{
+        font-family: "Montserrat", sans-serif;
+    }
+
+</style>
+<ProtectedRoute RequiredRole="ADMIN">
+<MudPaper Class="pa-4" Style="background-color: white;">
+    <MudText Typo="Typo.h5" Class="mb-4">Course Management</MudText>
+
+    <MudButton Variant="Variant.Filled"
+               Style="background-color: #4CAF50; color: white; min-width:250px;"
+               StartIcon="@Icons.Material.Filled.Add"
+               Class="mb-4"
+               OnClick="AddCourse"
+               >
+        Add Course
+    </MudButton>
+
+    @if (_isLoading)
+    {
+        @* <MudProgressCircular Indeterminate="true" Color="Color.Success" Size="Size.Large" Class="my-4" /> *@
+        <div class="d-flex justify-center py-6">
+            <MudProgressCircular Indeterminate="true" Color="Color.Success" Size="Size.Large" />
+        </div>
+    }
+    else if (_courses == null || !_courses.Any())
+    {
+        <MudAlert Severity="Severity.Info" Class="my-4">
+            No courses found. Click "Add Course" to create one.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="_courses" Hover="true" Bordered="true" Striped="true" Dense="true" Class="table-outline" RowsPerPage="int.MaxValue" >
+            <HeaderContent>
+                <MudTh Class="table-header">ID</MudTh>
+                <MudTh Class="table-header" Style="max-width: 250px;">Name</MudTh>
+                <MudTh Class="table-header" Style="max-width: 250px;">Description</MudTh>
+                <MudTh Class="table-header">Logo</MudTh>
+                <MudTh Class="table-header">Price</MudTh>
+                <MudTh Class="table-header">Category</MudTh>
+                <MudTh Class="table-header">Course Scedule</MudTh>
+                <MudTh Class="table-header">Status</MudTh>
+                <MudTh Class="table-header">Action</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd DataLabel="ID">@context.Id</MudTd>
+                <MudTd DataLabel="Name" Style="max-width: 250px;">@context.CourseName</MudTd>
+                    <MudTd DataLabel="Description" Style="padding:0; width:250px;">
+                        <div style="display:block; max-width:250px; max-height: 120px; overflow:auto; white-space:normal; word-break:break-word; padding:8px;">
+                            @context.Description
+                        </div>
+                    </MudTd>
+                <MudTd DataLabel="Logo" Class="align-center gap-2">
+                    <MudTd DataLabel="Image" Class="d-flex justify-center align-center" Style="gap:8px;">
+                        <MudImage Src="@context.ImageUrl"
+                                  Alt="@context.CourseName"
+                                  Style="width:60px; height:60px; object-fit:cover; border-radius:4px; background-color:white;" />
+                    </MudTd>
+
+                </MudTd>
+                <MudTd DataLabel="Price" Class="align-center table-data">Rp @context.CoursePrice.ToString("N0")</MudTd>
+                <MudTd DataLabel="Category">@context.CategoryName</MudTd>
+                <MudTd DataLabel="Schedule">
+                    <div style="display:block; max-width:250px; max-height: 120px; overflow:auto; white-space:normal; word-break:break-word; padding:8px;">
+                        <ul style="margin:0; padding-left:18px; ">
+                        @foreach (var s in context.Schedules.OrderBy(s => s.ScheduleDate))
+                        {
+                            <li style="white-space: nowrap;">@s.ScheduleDate.ToString("dd MMM yyyy")</li>
+                        }
+
+                        </ul>
+                    </div>
+                </MudTd>
+
+
+                <MudTd DataLabel="Status" Class="align-center">
+                    @if (context.IsActivated)
+                    {
+                        <MudChip T="string" Color="Color.Success" Variant="Variant.Filled">Active</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Color="Color.Error" Variant="Variant.Filled">Inactive</MudChip>
+                    }
+                </MudTd>
+
+                <MudTd Class="align-center">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                   Color="Color.Warning"
+                                   OnClick="@(() => EditCourse(context))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error" 
+                                   OnClick="@(() => DeleteCourse(context))"/>
+                </MudTd>
+            </RowTemplate>
+            <PagerContent>
+                <!-- Pagination Controls -->
+                <MudGrid Class="mt-4 pa-4" Justify="Justify.FlexEnd">
+                    <MudItem>
+                        <MudText Typo="Typo.body2">
+                            Showing @((_pageNumber - 1) * _pageSize + 1) to @Math.Min(_pageNumber * _pageSize, _totalRecords)
+                            of @_totalRecords courses
+                        </MudText>
+                    </MudItem>
+                    <MudItem>
+                        <MudPagination Color="Color.Success" Size="Size.Small" Count="_totalPages" Selected="_pageNumber" SelectedChanged="OnPageChanged" ShowPageButtons="false" ShowFirstButton="true" ShowLastButton="true" />
+                    </MudItem>
+                    <MudItem>
+                        <MudSelect @bind-Value="_pageSize"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense">
+                            <MudSelectItem Value="5">5</MudSelectItem>
+                            <MudSelectItem Value="10">10</MudSelectItem>
+                            <MudSelectItem Value="20">20</MudSelectItem>
+                            <MudSelectItem Value="50">50</MudSelectItem>
+                            @if (_totalRecords > 0)
+                            {
+                                <MudSelectItem Value="@_totalRecords">All (@_totalRecords)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            </PagerContent>
+        </MudTable>
+
+        
+    }
+
+    
+</MudPaper>
+</ProtectedRoute>
+
+
+@code {
+
+    private List<CourseModel> _courses = new ();
+
+    private bool _isLoading = true;
+
+    // Pagination
+    private int _pageNumber = 1;
+    private int _totalRecords = 0;
+    private int _totalPages = 0;
+    private int _currentSize = 10;
+
+    private int _pageSize
+    {
+        get => _currentSize;
+        set
+        {
+            if (_currentSize != value)
+            {
+                _currentSize = value;
+                _pageNumber = 1;
+
+
+                InvokeAsync(async () =>
+                {
+                    await LoadCourses();
+                });
+            }
+        }
+    }
+
+    // Sorting & Search
+    private string _sortBy = "id";
+    private string _sortDirection = "asc";
+    private string _searchText = string.Empty;
+    private System.Timers.Timer? _searchTimer;
+
+    private bool hasInitialized = false;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !hasInitialized)
+        {
+            // var token = await JS.InvokeAsync<string>("localStorage.getItem", "accessToken");
+            var token = await TokenService.GetAccessTokenAsync();
+            Console.WriteLine($"Access Token Course.razor: {token}");
+            if (!string.IsNullOrEmpty(token))
+            {
+                AuthState.IsUserLoggedIn = true;
+            }
+
+            hasInitialized = true;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCourses();
+    }
+
+    private async Task LoadCourses()
+    {
+        _isLoading = true;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            var response = await CourseSecureService.GetCoursesAsync(
+                _pageNumber,
+                _pageSize,
+                _sortBy,
+                _sortDirection,
+                string.IsNullOrWhiteSpace(_searchText) ? null : _searchText);
+
+            _courses = response.Data?.ToList() ?? new List<CourseModel>();
+            _totalRecords = response.TotalRecords;
+            _totalPages = response.TotalPages;
+
+            _isLoading = false;
+            await InvokeAsync(StateHasChanged);
+
+
+            if (_courses != null && _courses.Any())
+            {
+                Console.WriteLine($"✅ Loaded {_courses.Count} courses (Page {_pageNumber}/{_totalPages})");
+                // Snackbar.Add($"{_courses.Count} data courses berhasil ditampilkan", Severity.Success);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ Error: {ex.Message}");
+            _isLoading = false;
+            await InvokeAsync(StateHasChanged);
+            // Snackbar.Add($"Gagal menampilkan data.", Severity.Error);
+        }
+    }
+
+    private async Task OnPageChanged(int newPage)
+    {
+        _pageNumber = newPage;
+        await LoadCourses();
+    }
+
+
+
+    // Add Course
+    private async Task AddCourse()
+    {
+        var parameters = new DialogParameters { ["Course"] = new CourseModel(), ["IsEditMode"] = false };
+        var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small };
+        var dialog = DialogService.Show<CourseAdminDialog>("Add Course", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled && result.Data is CourseModel newCourse)
+        {
+            // try
+            // {
+            //     await CourseService.CreateCourseAsync(newCourse);
+            //     Snackbar.Add($"Data Course berhasil ditambahkan.", Severity.Success);
+            //     await LoadCourses();
+            // }
+            // catch (Exception ex)
+            // {
+            //     Snackbar.Add($"Gagal menyimpan Data Course", Severity.Error);
+            // }
+
+            _courses.Add(newCourse);
+            await Task.Delay(300);
+
+            await LoadCourses();
+
+        }
+    }
+
+
+    private async Task EditCourse(CourseModel course)
+    {
+        var parameters = new DialogParameters { ["Course"] = course, ["IsEditMode"] = true };
+        var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small };
+        var dialog = DialogService.Show<CourseAdminDialog>("Edit Course", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled && result.Data is CourseModel updated)
+        {
+            var index = _courses.FindIndex(c => c.Id == updated.Id);
+            if (index >= 0)
+            {
+                _courses[index] = updated;
+                await LoadCourses();
+            }
+        }
+    }
+
+    private async Task DeleteCourse(CourseModel course)
+    {
+        bool? confirm = await DialogService.ShowMessageBox(
+            "Konfirmasi Hapus",
+            $"Apakah Anda yakin ingin menghapus data '{course.CourseName}'? ",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (confirm == true)
+        {
+            try
+            {
+                var success = await CourseSecureService.DeleteCourseAsync(course.Id);
+
+                if (success)
+                {
+                    if (!string.IsNullOrEmpty(course.ImageUrl))
+                    {
+                        string imagePath = Path.Combine(WebHostEnvironment.WebRootPath, course.ImageUrl.Replace('/', Path.DirectorySeparatorChar));
+                        if (File.Exists(imagePath))
+                        {
+                            try
+                            {
+                                File.Delete(imagePath);
+                            }
+                            catch (Exception fileEx)
+                            {
+                                Console.WriteLine($"Gagal menghapus file lokal: {fileEx.Message}");
+                            }
+                        }
+                    }
+                
+                
+                    Snackbar.Add("Berhasil menghapus Data Course", Severity.Success);
+                    await LoadCourses();
+
+                    // Jika setelah hapus data page saat ini kosong dan bukan halaman pertama → pindah ke halaman sebelumnya
+                    if ((_courses == null || !_courses.Any()) && _pageNumber > 1)
+                    {
+                        _pageNumber--;
+                        await LoadCourses();
+                    }
+                    // Jika tetap kosong (berarti data sudah habis semua) → pastikan di page pertama
+                    else if ((_courses == null || !_courses.Any()) && _pageNumber <= 1)
+                    {
+                        _pageNumber = 1;
+                        await LoadCourses();
+                    }
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine($"Error keranjang: {ex.Message}");
+                Snackbar.Add(ex.Message, Severity.Warning);
+                @* Snackbar.Add($"Error menghapus Data Course: {ex.Message}", Severity.Error); *@
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error menghapus course: {ex.Message}");
+                Snackbar.Add($"Terjadi kesalahan: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+
+}

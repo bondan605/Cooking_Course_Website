@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register</title>
+    <link
+      href="'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500&display=swap'"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        margin: 0;
+        font-family: "Montserrat", sans-serif;
+        background: #fff;
+        overflow-x: hidden;
+      }
+
+      .container {
+        width: 100%;
+        padding: 50px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .nav-left img {
+        width: 53px;
+        height: 50px;
+      }
+
+      .nav-right {
+        display: flex;
+        gap: 20px;
+      }
+
+      .login-btn {
+        font-family: "Montserrat", sans-serif;
+        font-size: 16px;
+        font-weight: 500;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 1px solid #5b4947;
+        background: transparent;
+        color: #5b4947;
+        transition: background-color 0.5s, border-color 0.5s;
+      }
+
+      .login-btn:hover {
+        background: #fabc1d;
+        border: none;
+      }
+
+      .register-btn {
+        font-family: "Montserrat", sans-serif;
+        font-size: 16px;
+        font-weight: 500;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        background: #fabc1d;
+        border: none;
+        color: #5b4947;
+        transition: background-color 0.5s, border-color 0.5s;
+      }
+
+      .register-btn:hover {
+        background: transparent;
+        border: 1px solid #5b4947;
+      }
+
+      .form-container {
+        max-width: 616px;
+        width: 100%;
+        margin: 50px auto 0 auto;
+        text-align: left;
+        box-sizing: border-box;
+        padding: 0 10px;
+      }
+
+      .form-container h2 {
+        font-size: 24px;
+        font-weight: 500;
+        color: #5b4947;
+        margin-bottom: 16px;
+      }
+
+      .form-container p {
+        margin-bottom: 16px;
+        font-weight: 400;
+        color: #4f4f4f;
+      }
+
+      .form-container input {
+        display: block;
+        font-weight: 400;
+        width: 100%;
+        padding: 10px 8px;
+        margin-bottom: 24px;
+        border: 1px solid #cfd6e5;
+        border-radius: 4px;
+        font-size: 14px;
+        font-family: "Montserrat", sans-serif;
+        box-sizing: border-box;
+      }
+
+      .form-container form {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+      }
+
+      .form-container .signup-btn {
+        font-family: "Montserrat", sans-serif;
+        background: #fabc1d;
+        border: none;
+        color: #5b4947;
+        padding: 10px 20px;
+        font-size: 16px;
+        border-radius: 8px;
+        margin-top: 10px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: background-color 0.5s, border-color 0.5s;
+      }
+
+      .signup-btn:hover {
+        border: 1px solid #5b4947;
+        background: transparent;
+      }
+
+      .form-container .footer {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 400;
+        margin-top: 60px;
+        text-align: center;
+        font-size: 16px;
+        color: #000000;
+      }
+
+      .form-container .footer a {
+        text-decoration: none;
+        color: #007bff;
+      }
+
+      .form-container .footer a:hover {
+        text-decoration: underline;
+      }
+
+      @media (max-width: 1024px) {
+        .form-container {
+          width: 80%;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .container {
+          padding: 30px;
+        }
+
+        .form-container {
+          width: 90%;
+        }
+
+        .nav-left img {
+          width: 45px;
+          height: 42px;
+        }
+
+        .login-btn,
+        .register-btn {
+          font-size: 14px;
+          padding: 8px 16px;
+        }
+
+        .form-container h2 {
+          font-size: 20px;
+        }
+
+        .form-container p {
+          font-size: 13px;
+        }
+
+        .form-container input {
+          font-size: 13px;
+          padding: 10px 12px;
+        }
+
+        .form-container .signup-btn {
+          font-size: 14px;
+          padding: 8px 16px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .container {
+          padding: 20px;
+        }
+
+        .nav-right {
+          gap: 8px;
+        }
+
+        .nav-left img {
+          width: 40px;
+          height: 38px;
+        }
+
+        .login-btn,
+        .register-btn {
+          font-size: 12px;
+          padding: 6px 12px;
+        }
+
+        .form-container h2 {
+          font-size: 18px;
+        }
+
+        .form-container p {
+          font-size: 12px;
+        }
+
+        .form-container input {
+          font-size: 12px;
+          padding: 8px 10px;
+        }
+
+        .form-container .signup-btn {
+          font-size: 12px;
+          padding: 6px 12px;
+        }
+
+        .form-container {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="nav">
+        <div class="nav-left">
+          <img src="images/soup-logo.svg" alt="Logo" />
+        </div>
+        <div class="nav-right">
+          <button class="login-btn">Login</button>
+          <button class="register-btn">Register</button>
+        </div>
+      </div>
+
+      <div class="form-container">
+        <h2>Are you ready become a professional cheff?</h2>
+        <p>Please register first</p>
+        <form>
+          <input type="text" placeholder="Name" />
+          <input type="email" placeholder="Email" />
+          <input type="password" placeholder="Password" />
+          <input type="password" placeholder="Confirm Password" />
+          <button type="submit" class="signup-btn">Sign Up</button>
+        </form>
+
+        <div class="footer">Have account? <a href="#">Login here</a></div>
+      </div>
+    </div>
+  </body>
+</html>

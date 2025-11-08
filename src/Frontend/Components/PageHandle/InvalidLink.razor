@@ -1,0 +1,20 @@
+﻿@page "/invalid-link"
+@inject NavigationManager Navigation
+
+<MudPaper Height="100%" Width="100%">
+    <MudContainer Fixed="true" MaxWidth="MaxWidth.ExtraLarge" Class="d-flex align-center justify-center" Style="min-height: 70vh;">
+        <MudPaper Height="400px" Width="100%" Square="true" Class="pa-8 pa-sm-8 d-flex flex-column justify-center" Style="max-width: 600px; width: 90%; height:auto;">
+            <MudText Typo="Typo.h1" Color="Color.Error">403</MudText>
+            <MudText Typo="Typo.h3">Maaf! Akses ditolak :(</MudText>
+            <MudText Typo="Typo.body1" Class="mt-8">Tautan reset password sudah tidak valid atau kedaluwarsa. </MudText>
+            <MudText Typo="Typo.body1" Class="mt-4">Silakan minta tautan yang baru. dengan menekan tombol di bawah ini.</MudText>
+            <MudButton Variant="Variant.Filled"
+                       StartIcon="@Icons.Material.Filled.ResetTv"
+                       Color="Color.Warning"
+                       Class="mt-10"
+                       OnClick="@(() => Navigation.NavigateTo("/reset-password") )">
+                Reset
+            </MudButton>
+        </MudPaper>
+    </MudContainer>
+</MudPaper>

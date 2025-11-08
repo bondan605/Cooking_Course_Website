@@ -1,0 +1,71 @@
+<MudPaper Elevation="0" Class="checkout-footer">
+    <!-- Total Price -->
+    <div class="footer-total">
+        <p class="footer-label">Total Price</p>
+        <h4 class="footer-value">IDR @TotalPrice.ToString("N0")</h4>
+    </div>
+
+    <!-- Pay Button -->
+    <MudButton Variant="Variant.Filled" Class="mud-button-primary" Style="color: #5B4947" OnClick="OnPay">
+        Pay Now
+    </MudButton>
+</MudPaper>
+
+<style>
+    .checkout-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 32px;
+        border-top: 1px solid #E0E0E0;
+        background-color: #fff;
+    }
+
+    /* Label dan harga */
+    .footer-total {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .footer-label {
+        font-size: 18px;
+        color: #333333;
+        margin: 0;
+    }
+
+    .footer-value {
+        font-size: 20px;
+        color: #FABC1D;
+        margin: 0;
+    }
+
+    /* ✅ Responsive: tampilan mobile di bawah 600px */
+    @@media (max-width: 600px) {
+        .checkout-footer {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 12px 16px;
+            text-align: center;
+            gap: 12px;
+        }
+
+        .footer-total {
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .footer-label {
+            font-size: 16px;
+        }
+
+        .footer-value {
+            font-size: 18px;
+        }
+    }
+</style>
+
+@code {
+    [Parameter] public decimal TotalPrice { get; set; }
+    [Parameter] public EventCallback OnPay { get; set; }
+}

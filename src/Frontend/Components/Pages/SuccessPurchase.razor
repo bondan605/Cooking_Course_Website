@@ -1,0 +1,165 @@
+@page "/success-purchase"
+@inject NavigationManager NavigationManager
+<MudAppBar Elevation="0" Class="responsive-appbar">
+    <MudLink Href="/">
+        <MudImage Class="mud-logo" Src="images/soup-logo.svg" />
+    </MudLink>
+</MudAppBar>
+<MudPaper Width="100%" Height="100%" Class="pa-0 d-flex flex-column align-center success">
+    <MudImage Class="success-image" Src="images/succes-ilustration.svg" />
+    <h4 class="success-title">Purchase Successfully</h4>
+    <p class="success-text" style="text-align: center;">Horay!! Let's cook and become a professional cheff</p>
+    <div Class="d-flex gap-6">
+        <MudButton OnClick="GoToHome" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Home"
+            Class="mud-button-secondary btn-action">
+            Back to Home
+        </MudButton>
+        <MudButton OnClick="GoToInvoice" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.ArrowForward"
+            style="color: #5B4947" class="mud-button-primary btn-action">
+            Open Invoice
+        </MudButton>
+    </div>
+</MudPaper>
+
+<style>
+    /* AppBar */
+    .responsive-appbar {
+        padding: 18px 50px;
+    }
+
+    .mud-logo {
+        height: 40px;
+        width: auto;
+    }
+
+    /* Success Page */
+    .success {
+        padding: 20px 20px 40px; /* lebih rapat di atas, tetap lega di bawah */
+        height: auto; /* jangan pakai min-height 100vh */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start; /* konten mulai dari atas */
+    }
+
+    .success-image {
+        max-width: 350px;
+        width: 100%;
+        margin-bottom: 40px;
+    }
+
+    .success-title {
+        font-size: 32px;
+        font-weight: 600;
+        text-align: center;
+        margin-bottom: 16px;
+        color: #5B4947;
+    }
+
+    .success-text {
+        font-size: 16px;
+        text-align: center;
+        margin-bottom: 48px;
+        color: #666;
+    }
+
+    .btn-action {
+        padding: 12px 32px;
+        font-size: 16px;
+        white-space: nowrap;
+        min-width: 180px;
+    }
+
+    /* Tablet */
+    @@media (max-width: 960px) {
+        .responsive-appbar {
+            padding: 16px 32px;
+        }
+
+        .success {
+            padding: 24px 16px;
+        }
+
+        .success-image {
+            max-width: 300px;
+        }
+
+        .success-title {
+            font-size: 28px;
+        }
+    }
+
+    /* Mobile */
+    @@media (max-width: 600px) {
+        .responsive-appbar {
+            padding: 12px 20px;
+        }
+
+        .mud-logo {
+            height: 32px;
+        }
+
+        .success {
+            padding: 24px 16px;
+        }
+
+        .success-image {
+            max-width: 240px;
+            margin-bottom: 32px;
+        }
+
+        .success-title {
+            font-size: 24px;
+            padding: 0 16px;
+        }
+
+        .success-text {
+            font-size: 14px;
+            padding: 0 16px;
+            margin-bottom: 40px;
+        }
+
+        .button-container {
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+            padding: 0 20px;
+        }
+
+        .btn-action {
+            width: 100%;
+            max-width: 100%;
+            min-width: unset;
+            padding: 12px 24px;
+            font-size: 15px;
+        }
+    }
+
+    /* Extra Small Mobile */
+    @@media (max-width: 400px) {
+        .success-image {
+            max-width: 200px;
+        }
+
+        .success-title {
+            font-size: 20px;
+        }
+
+        .btn-action {
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+    }
+</style>
+
+@code
+{
+    void GoToHome()
+    {
+        NavigationManager.NavigateTo("/");
+    }
+    void GoToInvoice()
+    {
+        NavigationManager.NavigateTo("/my-invoice");
+    }
+}

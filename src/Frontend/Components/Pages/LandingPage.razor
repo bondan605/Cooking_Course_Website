@@ -1,0 +1,295 @@
+@page "/"
+@inject NavigationManager Navigation
+@using Frontend.Models
+@using Frontend.Services.Interface
+@using Frontend.Services
+
+
+@inject IJSRuntime JS
+@inject AuthenticationStateService AuthState
+
+@inject ISnackbar Snackbar
+@inject ICategoryService CategoryService
+@inject ICourseService CourseService
+
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-0">
+
+    <!-- Header -->
+    <Header />
+
+    <!-- Hero Section -->
+    <div class="hero-section"
+        style="background:url('images/hero-image.svg') center/cover no-repeat; height:274px; display:flex; align-items:center; color:white;">
+        <MudContainer MaxWidth="MaxWidth.Medium">
+            <h2>Be the next great chef</h2>
+            <p>
+                We are able to awaken your cooking skills to become a classy chef and
+                ready to dive into the professional world
+            </p>
+        </MudContainer>
+    </div>
+
+    <!-- Stats Section -->
+    <MudContainer MaxWidth="MaxWidth.Large" Class="my-15 stats-section">
+        <MudGrid Justify="Justify.Center" Spacing="10">
+            <MudItem xs="12" sm="4">
+                <MudPaper Class="pa-6 text-center custom-paper">
+                    <h3>200+</h3>
+                    <p>Various cuisines available in professional class</p>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudPaper Class="pa-6 text-center custom-paper">
+                    <h3>50+</h3>
+                    <p>A chef who is reliable and has their own characteristics</p>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudPaper Class="pa-6 text-center custom-paper">
+                    <h3>30+</h3>
+                    <p>Cooperate with trusted and upscale restaurants</p>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudContainer>
+
+    <!-- Professional Classes -->
+    <MudContainer MaxWidth="MaxWidth.Large" Class="my-8 professional-classes">
+        <h3>More professional class</h3>
+
+        @if (_isLoadingInitial)
+        {
+            <div class="text-center my-6">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+            </div>
+        }
+        else if (_courses == null || !_courses.Any())
+        {
+            <MudAlert Severity="Severity.Info" Class="my-4">No Courses Available</MudAlert>
+        }
+        else
+        {
+            <MudGrid Spacing="4">
+                @foreach (var item in _courses)
+                {
+                    <MudItem xs="12" sm="4" md="3">
+                        <MudCard @onclick="@(() => NavigateToDetail(item.Id))" Style="cursor:pointer;" Class="hover-elevate">
+                            <MudCardMedia Image="@item.ImageUrl" Height="233" />
+                            <MudCardContent>
+                                <p class="title-category">@item.CategoryName</p>
+                                <h4 class="title">@item.CourseName</h4>
+                                <p class="price">@($"IDR {item.CoursePrice:N0}")</p>
+                            </MudCardContent>
+                        </MudCard>
+                    </MudItem>
+                }
+            </MudGrid>
+
+            <!-- Load More Button -->
+            @if (!_isAllLoaded)
+            {
+                <div class="text-center my-8">
+                    <MudButton Variant="Variant.Text" Disabled="_isLoadingMore" OnClick="LoadMoreCoursesAsync"
+                        Class="px-6 py-2 mx-auto d-flex align-items-center justify-center mud-button-secondary">
+
+                        @if (_isLoadingMore)
+                        {
+                            <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+                            <span>Loading...</span>
+                        }
+                        else
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Class="me-2" />
+                            <span>Load More</span>
+                        }
+                    </MudButton>
+                </div>
+            }
+        }
+    </MudContainer>
+
+    <!-- Benefit Section -->
+    <div class="benefit"
+        style="background:url('images/bg-image.svg') center/cover no-repeat; color:white; height:233px; padding:40px 80px;">
+        <MudContainer>
+            <h3 class="benefit-title">Gets your best benefit</h3>
+            <p class="benefit-desc">
+                Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium,
+                totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta
+                sunt explicabo.
+            </p>
+        </MudContainer>
+    </div>
+
+    <!-- Food Types -->
+    <MudContainer MaxWidth="MaxWidth.Large" Class="my-15 px-20 food-types">
+        <h3>More food type as you can choose</h3>
+
+        @if (_isLoadingCategories)
+        {
+            <div class="text-center my-6">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+            </div>
+        }
+        else if (_categories == null || !_categories.Any())
+        {
+            <MudAlert Severity="Severity.Info" Class="my-4">No Categories Available</MudAlert>
+        }
+        else
+        {
+            <MudGrid Spacing="4">
+                @foreach (var category in _categories)
+                {
+                    <MudItem xs="12" sm="3">
+                        <MudCard @onclick="@(() => NavigateToListClass(category.CategoryId))" Style="cursor:pointer;"
+                            Class="hover-elevate">
+                            <MudCardMedia Image="@category.ImageUrl" Height="133" class="img" />
+                            <MudCardContent>
+                                <h4>@category.CategoryName</h4>
+                            </MudCardContent>
+                        </MudCard>
+                    </MudItem>
+                }
+            </MudGrid>
+        }
+    </MudContainer>
+
+    <!-- Footer -->
+    <Footer />
+
+</MudContainer>
+
+@code {
+    private List<CourseModel> _allCourses = new();
+    private List<CourseModel> _courses = new();
+    private List<CategoryModel> _categories = new();
+
+    private bool _isLoadingInitial = true;
+    private bool _isLoadingMore = false;
+    private bool _isAllLoaded = false;
+    private bool _isLoadingCategories = true;
+    
+
+    // Pagination
+    private int _pageNumber = 1;
+    private int _pageSize = 4;
+    private string _sortBy = "id";
+    private string _sortDirection = "asc";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(LoadCoursesAsync(), LoadCategoriesAsync());
+    }
+
+    private async Task LoadCoursesAsync()
+    {
+        try
+        {
+            _isLoadingInitial = true;
+            _allCourses.Clear();
+            _courses.Clear();
+
+            // Ambil data semua course
+            var response = await CourseService.GetCoursesAsync(1, int.MaxValue, _sortBy, _sortDirection);
+            var allCourses = response?.Data?.Where(c => c.IsActivated).ToList() ?? new();
+
+            // Pastikan kategori sudah dimuat
+            if (_categories == null || !_categories.Any())
+            {
+                var allCategories = await CategoryService.GetCategoriesAsync();
+                _categories = allCategories.Where(cat => cat.IsActivated).ToList();
+            }
+
+            // Filter course yang kategori-nya juga aktif
+            _allCourses = allCourses
+                .Where(c => _categories.Any(cat => cat.CategoryId == c.CategoryId && cat.IsActivated))
+                .ToList();
+
+            LoadNextPage();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading courses: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isLoadingInitial = false;
+        }
+    }
+    private void LoadNextPage()
+    {
+        var skip = (_pageNumber - 1) * _pageSize;
+        var nextPage = _allCourses.Skip(skip).Take(_pageSize).ToList();
+
+        _courses.AddRange(nextPage);
+
+        if (_courses.Count >= _allCourses.Count)
+            _isAllLoaded = true;
+    }
+
+    private async Task LoadMoreCoursesAsync()
+    {
+        if (_isLoadingMore || _isAllLoaded)
+            return;
+
+        _isLoadingMore = true;
+        _pageNumber++;
+
+        try
+        {
+            @* var response = await CourseService.GetCoursesAsync(_pageNumber, _pageSize, _sortBy, _sortDirection);
+            var newData = response?.Data?
+                .Where(c => c.IsActivated
+                        && _categories.Any(cat => cat.CategoryId == c.CategoryId && cat.IsActivated)) // tetap filter aktif juga
+                .ToList() ?? new();
+
+            if (newData.Count == 0)
+                _isAllLoaded = true;
+            else
+                _courses.AddRange(newData);
+
+            if (newData.Count < _pageSize)
+                _isAllLoaded = true; *@
+            
+            LoadNextPage();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading more courses: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isLoadingMore = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadCategoriesAsync()
+    {
+        try
+        {
+            var allCategories = await CategoryService.GetCategoriesAsync();
+            _categories = allCategories
+                .Where(c => c.IsActivated) // hanya ambil category aktif
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load categories: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isLoadingCategories = false;
+        }
+    }
+
+    private void NavigateToDetail(int id)
+    {
+        Navigation.NavigateTo($"/detail-class/{id}");
+    }
+
+    private void NavigateToListClass(int id)
+    {
+        Navigation.NavigateTo($"/list-class/{id}");
+    }
+}

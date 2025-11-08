@@ -1,0 +1,352 @@
+@page "/checkout"
+@using Frontend.Models
+@using Frontend.Services
+@inject CheckoutSecureService CheckoutService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
+
+<Header />
+
+<!-- Desktop View -->
+<MudContainer MaxWidth="MaxWidth.False" Class="checkout-desktop pa-0">
+    <MudContainer Class="px-18 py-10">
+
+        <!-- Select All -->
+        <div class="d-flex align-center gap-x-8 mb-6">
+            <MudCheckBox @bind-Value="SelectAll" T="bool" Label="Pilih Semua" />
+        </div>
+
+        <MudDivider />
+
+        <!-- Cart Items -->
+        @if (CartItems != null && CartItems.Any())
+        {
+            @foreach (var item in CartItems)
+            {
+                <MudPaper Class="d-flex align-center my-6">
+                    <MudCheckBox T="bool" Value="@item.IsSelected"
+                        ValueChanged="@(async (bool newVal) => await OnItemCheckedChangedAsync(item, newVal))" Class="mr-8" />
+                    <MudImage Src="@item.ImageUrl" Class="mr-6 cart-image" />
+                    <div class="d-flex flex-column gap-1">
+                        <p class="category">@item.CategoryName</p>
+                        <h4 class="name">@item.CourseName</h4>
+                        <p class="schedule">
+                            Schedule: @item.ScheduleDate?.ToString("dddd, dd MMMM yyyy", new
+                                                System.Globalization.CultureInfo("en-US"))
+                </p>
+                <h4 class="price">IDR @item.CoursePrice.ToString("N2")</h4>
+                @* string s = harga.ToString("N2");  // 2 desimal
+                // Jika kultur en-US: “1,234,567.89”
+                // Jika kultur id-ID: “1.234.567,89”
+                string s2 = harga.ToString("#,##0.00", CultureInfo.InvariantCulture);
+                Console.WriteLine(s2);  // “1,234,567.89”
+                string s3 = harga.ToString("N0");
+                Console.WriteLine(s3);  // “1,234,568” (dibulatkan ke integer) *@
+                    </div>
+                    <MudSpacer />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                        OnClick="@(() => RemoveItemAsync(item))" />
+                </MudPaper>
+                <MudDivider />
+                }
+        }
+        else
+        {
+            <MudText Typo="Typo.body1">Keranjang masih kosong.</MudText>
+        }
+    </MudContainer>
+
+    <CheckoutFooter TotalPrice="@CartItems.Where(x => x.IsSelected).Sum(x => x.CoursePrice)" OnPay="HandlePayment" />
+</MudContainer>
+
+
+<!-- Mobile View -->
+<MudContainer MaxWidth="MaxWidth.False" Class="checkout-mobile">
+    <MudContainer Class="px-4 py-4">
+
+        <!-- Pilih Semua -->
+        <div class="select-all-mobile">
+            <MudCheckBox @bind-Value="SelectAll" T="bool" />
+            <span>Pilih Semua</span>
+        </div>
+
+        <MudDivider />
+
+        @if (CartItems != null && CartItems.Any())
+        {
+            @foreach (var item in CartItems)
+            {
+                <div class="cart-card-mobile">
+                    <div class="card-top">
+                        <div class="left">
+                            <MudCheckBox T="bool" Value="@item.IsSelected"
+                                ValueChanged="@(async (bool newVal) => await OnItemCheckedChangedAsync(item, newVal))" />
+                        </div>
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                            OnClick="@(() => RemoveItemAsync(item))" />
+                    </div>
+
+                    <MudImage Src="@item.ImageUrl" Class="cart-image-mobile" />
+
+                    <div class="card-body">
+                        <span>@item.CategoryName</span>
+                        <h4>@item.CourseName</h4>
+                        <p class="schedule">
+                            Schedule: @item.ScheduleDate?.ToString("dddd, dd MMMM yyyy", new
+                                                System.Globalization.CultureInfo("en-US"))
+                </p>
+                <p class="price">IDR @item.CoursePrice.ToString("N0")</p>
+            </div>
+        </div>
+                }
+        }
+        else
+        {
+            <MudText Typo="Typo.body1">Keranjang masih kosong.</MudText>
+        }
+    </MudContainer>
+
+    <CheckoutFooter TotalPrice="@CartItems.Where(x => x.IsSelected).Sum(x => x.CoursePrice)" OnPay="HandlePayment" />
+</MudContainer>
+
+
+<style>
+    /* === Default desktop visible === */
+    .checkout-desktop {
+        display: block;
+    }
+
+    .checkout-mobile {
+        display: none;
+    }
+
+    /* === Styling umum desktop === */
+    .category {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 400;
+        font-size: 16px;
+        color: #828282;
+    }
+
+    .name {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 600;
+        font-size: 24px;
+        color: #333333;
+    }
+
+    .schedule {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 400;
+        font-size: 16px;
+        color: #4F4F4F;
+    }
+
+    .price {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 600;
+        font-size: 20px;
+        color: #FABC1D;
+    }
+
+    .cart-image {
+        border-radius: 8px;
+        object-fit: cover;
+        width: 200px !important;
+    }
+
+    /* === MOBILE LAYOUT === */
+    @@media (max-width: 600px) {
+        .checkout-desktop {
+            display: none;
+        }
+
+        .checkout-mobile {
+            display: block;
+        }
+
+        .select-all-mobile {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .cart-card-mobile {
+            border: 1px solid #E0E0E0;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 16px;
+            background: #fff;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .card-top .left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #828282;
+            font-size: 14px;
+        }
+
+        .cart-image-mobile {
+            width: 100% !important;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .card-body {
+            margin-top: 10px;
+        }
+
+        .card-body h4 {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 4px 0;
+        }
+
+        .card-body .schedule {
+            font-size: 14px;
+            color: #4F4F4F;
+            margin: 4px 0;
+        }
+
+        .card-body .price {
+            font-size: 16px;
+            font-weight: 600;
+            color: #FABC1D;
+            margin-top: 4px;
+        }
+    }
+</style>
+
+
+@code {
+    private List<CartItemDto> CartItems = new();
+    private bool _selectAll;
+    private bool _initialized;
+
+    public bool SelectAll
+    {
+        get => _selectAll;
+        set
+        {
+            if (_selectAll == value) return;
+            _selectAll = value;
+            foreach (var item in CartItems)
+                item.IsSelected = value;
+            _ = UpdateSelectionAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task OnItemCheckedChangedAsync(CartItemDto item, bool newValue)
+    {
+        item.IsSelected = newValue;
+        await UpdateSelectionAsync(item);
+        _selectAll = CartItems.All(c => c.IsSelected);
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !_initialized)
+        {
+            _initialized = true;
+            await LoadCartAsync();
+        }
+    }
+
+    private async Task LoadCartAsync()
+    {
+        var response = await CheckoutService.GetCartAsync();
+        if (response?.Success == true && response.Data != null)
+        {
+            CartItems = response.Data.Carts;
+            _selectAll = CartItems.All(c => c.IsSelected);
+            StateHasChanged();
+        }
+        else
+        {
+            Snackbar.Add("Keranjang Kosong", Severity.Error);
+        }
+    }
+
+    private async Task UpdateSelectionAsync(CartItemDto? singleItem = null)
+    {
+        var itemsToUpdate = singleItem != null ? new List<CartItemDto> { singleItem } : CartItems;
+
+        var payload = itemsToUpdate.Select(c => new UpdateCartSelectionDto
+        {
+            CartId = c.CartId,
+            IsSelected = c.IsSelected
+        }).ToList();
+
+        var success = await CheckoutService.UpdateCartSelectionAsync(payload);
+        if (!success)
+        {
+            Snackbar.Add("Gagal memperbarui pilihan keranjang.", Severity.Warning);
+            return;
+        }
+
+        CartItems = await CheckoutService.GetCartItemsAsync();
+        _selectAll = CartItems.All(c => c.IsSelected);
+        StateHasChanged();
+    }
+
+    private async Task RemoveItemAsync(CartItemDto item)
+    {
+        var success = await CheckoutService.RemoveCartItemAsync(item.CartId);
+        if (success)
+        {
+            CartItems.Remove(item);
+            _selectAll = CartItems.All(x => x.IsSelected);
+            StateHasChanged();
+            Snackbar.Add("Item removed.", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add("Failed to remove item.", Severity.Error);
+        }
+    }
+
+    private async Task HandlePayment()
+    {
+        var total = CartItems.Where(x => x.IsSelected).Sum(x => x.CoursePrice);
+        if (total == 0)
+        {
+            Snackbar.Add("Tidak ada item yang dipilih untuk checkout", Severity.Error);
+            return;
+        }
+
+        var parameters = new DialogParameters { { "TotalPrice", total } };
+        var options = new DialogOptions { CloseButton = false, MaxWidth = MaxWidth.Small, FullWidth = true };
+        var dialog = DialogService.Show<PaymentMethodDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled && result.Data is PaymentMethodDialog.PaymentMethod selectedMethod)
+        {
+            var checkoutDto = new CheckoutDto { PaymentId = selectedMethod.Id };
+            var checkoutResponse = await CheckoutService.CheckoutAsync(checkoutDto);
+
+            if (checkoutResponse?.Success == true)
+            {
+                Snackbar.Add("Checkout successful!", Severity.Success);
+                Navigation.NavigateTo("/success-purchase");
+            }
+            else
+            {
+                Snackbar.Add(checkoutResponse?.Message ?? "Checkout failed.", Severity.Error);
+            }
+        }
+    }
+}

@@ -1,0 +1,130 @@
+@page "/verify-info"
+
+<MudAppBar Elevation="0" Class="responsive-appbar">
+    <MudLink Href="/">
+        <MudImage Class="mud-logo" Src="images/soup-logo.svg" />
+    </MudLink>
+</MudAppBar>
+<MudPaper Width="100%" Height="100%" Class="pa-0 d-flex flex-column align-center success mobile-success">
+    <MudImage Class="success-image" Src="images/email.svg" />
+    <h4 class="success-title">Verifikasi Email</h4>
+    <p class="success-text" style="text-align: center;">Kami telah mengirim link verifikasi ke email kamu. Silakan buka
+        email tersebut dan klik link untuk mengaktifkan akunmu.</p>
+</MudPaper>
+
+<style>
+    /* AppBar */
+    .responsive-appbar {
+        padding: 18px 50px;
+    }
+
+    .mud-logo {
+        height: 40px;
+        width: auto;
+    }
+
+    /* Success Page */
+    .success {
+        padding: 20px 20px 40px;
+        /* lebih rapat di atas, tetap lega di bawah */
+        height: auto;
+        /* jangan pakai min-height 100vh */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        /* konten mulai dari atas */
+    }
+
+    .success-image {
+        max-width: 350px;
+        width: 100%;
+        margin-bottom: 40px;
+    }
+
+    .success-title {
+        font-size: 32px;
+        font-weight: 600;
+        text-align: center;
+        margin-bottom: 16px;
+        color: #5B4947;
+    }
+
+    .success-text {
+        width: 600px;
+        font-size: 16px;
+        text-align: center;
+        margin-bottom: 48px;
+        color: #666;
+    }
+
+    /* Tablet */
+    @@media (max-width: 960px) {
+        .responsive-appbar {
+            padding: 16px 32px;
+        }
+
+        .success {
+            padding: 24px 16px;
+        }
+
+        .success-image {
+            max-width: 300px;
+        }
+
+        .success-title {
+            font-size: 28px;
+        }
+
+        .success-text {
+            width: 500px;
+        }
+    }
+
+    /* Mobile */
+    @@media (max-width: 600px) {
+        .responsive-appbar {
+            padding: 12px 20px;
+        }
+
+        .mud-logo {
+            height: 32px;
+        }
+
+        .success {
+            padding: 24px 16px;
+        }
+
+        .success-image {
+            max-width: 240px;
+            margin-bottom: 32px;
+        }
+
+        .success-title {
+            font-size: 24px;
+            padding: 0 16px;
+        }
+
+        .success-text {
+            width: 300px;
+            font-size: 14px;
+            padding: 0 16px;
+            margin-bottom: 40px;
+        }
+    }
+
+    /* Extra Small Mobile */
+    @@media (max-width: 400px) {
+        .success-image {
+            max-width: 200px;
+        }
+
+        .success-title {
+            font-size: 20px;
+        }
+
+        .success-text {
+            width: 300px;
+        }
+    }
+</style>

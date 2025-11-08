@@ -1,0 +1,150 @@
+@page "/profile"
+@layout MainLayout
+@using System.Text.Json
+@using Frontend.Models
+@using Frontend.Services
+@using Frontend.Services.Interface
+@inject IUserService UserService
+@inject ISnackbar Snackbar
+@inject ITokenService TokenService
+
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-0">
+    <Header />
+
+<MudPaper Class="pa-6 mx-auto mt-6 mb-8" MaxWidth="400px" Elevation="3">
+    <MudText Typo="Typo.h5" Class="mb-4 font-weight-bold" Align="Align.Center">
+        My Profile
+    </MudText>
+
+    @if (_isLoading)
+    {
+        <MudProgressCircular Indeterminate="true" Color="Color.Success" Class="d-flex mx-auto my-4" />
+    }
+    else if (_user != null)
+    {
+        <MudList T="object">
+            <MudListItem T="object">
+                <MudListItemText>
+                    <MudText Typo="Typo.subtitle2">Username</MudText>
+                    <MudText Typo="Typo.h6" Class="font-weight-bold">@_user.Username</MudText>
+                </MudListItemText>
+            </MudListItem>
+
+            <MudListItem T="object">
+                <MudListItemText>
+                    <MudText Typo="Typo.subtitle2">Email</MudText>
+                    <MudText Typo="Typo.h6" Class="font-weight-bold">@_user.Email</MudText>
+                </MudListItemText>
+            </MudListItem>
+
+            <MudListItem T="object">
+                <MudListItemText>
+                    <MudText Typo="Typo.subtitle2">Role</MudText>
+                    <MudText Typo="Typo.h6" Class="font-weight-bold">@_user.Role</MudText>
+                </MudListItemText>
+            </MudListItem>
+        </MudList>
+    }
+    else
+    {
+        <MudText Color="Color.Error" Typo="Typo.subtitle1" Align="Align.Center">
+            Gagal memuat profil pengguna.
+        </MudText>
+    }
+</MudPaper>
+</MudContainer>
+
+<Footer />
+
+@code {
+    private UserModel? _user;
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _isLoading = true;
+            var token = await TokenService.GetAccessTokenAsync();
+
+            if (string.IsNullOrEmpty(token))
+            {
+                Snackbar.Add("Anda belum login.", Severity.Warning);
+                return;
+            }
+
+            // 🔥 Decode JWT secara manual tanpa System.IdentityModel
+            var payload = token.Split('.')[1];
+            var jsonBytes = ParseBase64WithoutPadding(payload);
+            var claims = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonBytes);
+            Console.WriteLine($"🔍 JWT Payload: {JsonSerializer.Serialize(claims, new JsonSerializerOptions { WriteIndented = true })}");
+
+            if (claims == null)
+            {
+                Snackbar.Add("Token tidak valid.", Severity.Error);
+                return;
+            }
+
+            // Ambil klaim ID dengan kunci sesuai hasil payload
+            const string nameIdentifierKey = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier";
+
+            object? idValue = null;
+            if (claims.TryGetValue("id", out var id))
+                idValue = id;
+            else if (claims.TryGetValue("sub", out var sub))
+                idValue = sub;
+            else if (claims.TryGetValue(nameIdentifierKey, out var nameId))
+                idValue = nameId;
+
+            if (idValue == null)
+            {
+                Snackbar.Add("Gagal membaca user ID dari token.", Severity.Error);
+                return;
+            }
+
+            int userId;
+
+            if (idValue is JsonElement element)
+            {
+                if (element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out int idNum))
+                    userId = idNum;
+                else if (element.ValueKind == JsonValueKind.String && int.TryParse(element.GetString(), out int idStr))
+                    userId = idStr;
+                else
+                    throw new Exception("Format ID tidak dikenali.");
+            }
+            else
+            {
+                userId = Convert.ToInt32(idValue);
+            }
+
+            var response = await UserService.GetUserByIdAsync(userId);
+            if (response.Success && response.Data != null)
+            {
+                _user = response.Data;
+            }
+            else
+            {
+                Snackbar.Add(response.Message ?? "Gagal memuat profil.", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private static byte[] ParseBase64WithoutPadding(string base64)
+    {
+        switch (base64.Length % 4)
+        {
+            case 2: base64 += "=="; break;
+            case 3: base64 += "="; break;
+        }
+        return Convert.FromBase64String(base64.Replace('-', '+').Replace('_', '/'));
+    }
+}

@@ -1,0 +1,112 @@
+﻿@page "/my-invoice"
+
+@using Frontend.Models
+@using Frontend.Services
+@inject CheckoutSecureService CheckoutService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<Header />
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pa-0 px-18 my-8 mx-auto mb-18">
+    <MudBreadcrumbs Items="_items" Separator=">" Class="px-0"></MudBreadcrumbs>
+
+    <MudText Typo="Typo.h4" Class="title-invoice mb-4">Menu Invoice</MudText>
+
+    @if (Invoices == null)
+    {
+        <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+    }
+    else if (Invoices.Count == 0)
+    {
+        <MudText Typo="Typo.body1">Belum ada invoice.</MudText>
+    }
+    else
+    {
+        <MudTable Items="@Invoices" Hover="true" Breakpoint="Breakpoint.Sm" Class="custom-table">
+            <HeaderContent>
+                <MudTh>No</MudTh>
+                <MudTh>No. Invoice</MudTh>
+                <MudTh>Date</MudTh>
+                <MudTh>Total Course</MudTh>
+                <MudTh>Total Price</MudTh>
+                <MudTh>Action</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="No">@context.Index</MudTd>
+                <MudTd DataLabel="No. Invoice">@context.InvoiceNumber</MudTd>
+                <MudTd DataLabel="Date">
+                    @context.InvoiceDate.ToString("dd MMMM yyyy", new System.Globalization.CultureInfo("en-US"))
+                </MudTd>
+                <MudTd DataLabel="Total Course">@context.ItemCount</MudTd>
+                <MudTd DataLabel="Total Price">
+                    IDR @context.TotalPaid.ToString("N0")
+                </MudTd>
+                <MudTd DataLabel="Action">
+                    <MudButton Variant="Variant.Filled" Class="btn-details"
+                        OnClick="@(() => GoToDetailInvoice(context.InvoiceId))">
+                        Details
+                    </MudButton>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudContainer>
+
+<Footer />
+
+@code {
+    private List<BreadcrumbItem> _items =
+    [
+    new("Home", href: "/"),
+new("Invoice", href: "/my-invoice")
+    ];
+
+    private void GoToDetailInvoice(int invoiceId)
+    {
+        Navigation.NavigateTo($"/detail-invoice/{invoiceId}");
+    }
+
+
+    private List<InvoiceViewModel>? Invoices;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var data = await CheckoutService.GetInvoicesAsync();
+            if (data != null && data.Count > 0)
+            {
+                // tambahkan nomor urut
+                Invoices = data.Select((inv, i) => new InvoiceViewModel
+                {
+                    InvoiceId = inv.InvoiceId,
+                    Index = i + 1,
+                    InvoiceNumber = $"SOU0000{inv.InvoiceId}",
+                    InvoiceDate = inv.InvoiceDate,
+                    ItemCount = inv.ItemCount,
+                    TotalPaid = inv.TotalPaid
+                }).ToList();
+            }
+            else
+            {
+                Invoices = new();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Gagal memuat invoice: {ex.Message}", Severity.Error);
+            Invoices = new();
+        }
+    }
+
+    public class InvoiceViewModel
+    {
+        public int InvoiceId { get; set; }
+        public int Index { get; set; }
+        public string InvoiceNumber { get; set; } = string.Empty;
+        public DateTime InvoiceDate { get; set; }
+        public int ItemCount { get; set; }
+        public decimal TotalPaid { get; set; }
+    }
+}

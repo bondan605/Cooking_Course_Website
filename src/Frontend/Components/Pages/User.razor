@@ -1,0 +1,334 @@
+@page "/users"
+@layout AdminLayout
+@using Frontend.Models
+@using Frontend.Services
+@using Frontend.Services.Interface
+@inject IDialogService DialogService
+@inject IUserService UserService
+@inject ISnackbar Snackbar
+
+@inject ITokenService TokenService
+@inject AuthenticationStateService AuthState
+
+<style>
+    .table-outline {
+        border: 2px solid #81C784;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+</style>
+<ProtectedRoute RequiredRole="ADMIN">
+<MudPaper Class="pa-4" Style="background-color: white;">
+    <MudText Typo="Typo.h5" Class="mb-4">User Management</MudText>
+
+    <MudButton Variant="Variant.Filled"
+               Style="background-color: #4CAF50; color: white;"
+               StartIcon="@Icons.Material.Filled.Add"
+               Class="mb-4"
+               OnClick="AddUser">
+        Add User
+    </MudButton>
+
+
+    @if (_isLoading)
+    {
+        @* <MudProgressCircular Indeterminate="true" Color="Color.Success" Size="Size.Large" Class="my-4" /> *@
+        <div class="d-flex justify-center py-6">
+            <MudProgressCircular Indeterminate="true" Color="Color.Success" Size="Size.Large" />
+        </div>
+    }
+    else if (_users == null || !_users.Any())
+    {
+        <MudAlert Severity="Severity.Info" Class="my-4">
+            No Users found. Click "Add User" to create one.
+        </MudAlert>
+    }
+    else
+    {
+            <MudTable Items="_users" Hover="true" Bordered="true" Striped="true" Dense="true" Class="table-outline" RowsPerPage="int.MaxValue">
+            <HeaderContent>
+                <MudTh Style="color: white; background-color: #81C784; text-align: left;">ID</MudTh>
+                <MudTh Style="color: white; background-color: #81C784; text-align: center;">Username</MudTh>
+                <MudTh Style="color: white; background-color: #81C784; text-align: center;">Email</MudTh>
+                <MudTh Style="color: white; background-color: #81C784; text-align: center;">Status</MudTh>
+                <MudTh Style="color: white; background-color: #81C784; text-align: center;">Action</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>@context.Id</MudTd>
+                <MudTd>@context.Username</MudTd>
+                <MudTd>@context.Email</MudTd>
+                <MudTd>
+                    @if (context.IsActivated)
+                    {
+                        <MudChip T="string" Color="Color.Success" Variant="Variant.Filled">Activated</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Color="Color.Error" Variant="Variant.Filled">Inactive</MudChip>
+                    }
+                </MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                   Color="Color.Warning"
+                                   OnClick="@(() => EditUser(context))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   OnClick="@(() => DeleteUser(context))" />
+                </MudTd>
+            </RowTemplate>
+            <PagerContent>
+                    <!-- Pagination Controls -->
+                    <MudGrid Class="mt-4 pa-4" Justify="Justify.FlexEnd">
+                        <MudItem>
+                            <MudText Typo="Typo.body2">
+                                Showing @((_pageNumber - 1) * _pageSize + 1) to @Math.Min(_pageNumber * _pageSize, _totalRecords)
+                                of @_totalRecords users
+                            </MudText>
+                        </MudItem>
+                        <MudItem>
+                            <MudPagination Color="Color.Success" Size="Size.Small" Count="_totalPages" Selected="_pageNumber" SelectedChanged="OnPageChanged" ShowPageButtons="false" ShowFirstButton="true" ShowLastButton="true" />
+                        </MudItem>
+                        <MudItem>
+                            <MudSelect @bind-Value="_pageSize"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense">
+                                <MudSelectItem Value="5">5</MudSelectItem>
+                                <MudSelectItem Value="10">10</MudSelectItem>
+                                <MudSelectItem Value="20">20</MudSelectItem>
+                                <MudSelectItem Value="50">50</MudSelectItem>
+                                @if (_totalRecords > 0)
+                                {
+                                    <MudSelectItem Value="@_totalRecords">All (@_totalRecords)</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                    </MudGrid>
+                </PagerContent>
+        </MudTable>
+    }
+</MudPaper>
+</ProtectedRoute>
+@code {
+    private List<UserModel> _users = new();
+
+    private bool _isLoading = true;
+
+    // Pagination
+    private int _pageNumber = 1;
+    private int _totalRecords = 0;
+    private int _totalPages = 0;
+    private int _currentSize = 10;
+
+    private int _pageSize
+    {
+        get => _currentSize;
+        set
+        {
+            if (_currentSize != value)
+            {
+                _currentSize = value;
+                _pageNumber = 1;
+
+
+                InvokeAsync(async () =>
+                {
+                    await LoadUsers();
+                });
+            }
+        }
+    }
+
+    private bool hasInitialized = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !hasInitialized)
+        {
+            var token = await TokenService.GetAccessTokenAsync();
+            Console.WriteLine($"Access Token User.razor: {token}");
+            if (!string.IsNullOrEmpty(token))
+            {
+                AuthState.IsUserLoggedIn = true;
+            }
+
+            hasInitialized = true;
+        }
+    }    
+
+    // Sorting & Search
+    private string _sortBy = "id";
+    private string _sortDirection = "asc";
+    private string _searchText = string.Empty;
+    private System.Timers.Timer? _searchTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Tunggu sampai token bisa dibaca dari localStorage
+        await Task.Delay(200);
+        var token = await TokenService.GetAccessTokenAsync();
+
+        if (string.IsNullOrEmpty(token))
+        {
+            return;
+        }
+
+        Console.WriteLine($"✅ Token ditemukan (awal load): {token.Substring(0, 20)}...");
+            await LoadUsers();
+        }
+
+    private async Task LoadUsers()
+    {
+        _isLoading = true;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            var response = await UserService.GetAllUsersAsync(
+                _pageNumber,
+                _pageSize,
+                _sortBy,
+                _sortDirection,
+                string.IsNullOrWhiteSpace(_searchText) ? null : _searchText);
+
+            _users = response.Data?.ToList() ?? new List<UserModel>();
+            _totalRecords = response.TotalRecords;
+            _totalPages = response.TotalPages;
+
+            _isLoading = false;
+
+            await InvokeAsync(StateHasChanged);
+
+
+            if (_users != null && _users.Any())
+            {
+                Console.WriteLine($"✅ Loaded {_users.Count} Category (Page {_pageNumber}/{_totalPages})");
+                // Snackbar.Add($"{_categories.Count} data Category berhasil ditampilkan", Severity.Success);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ Error: {ex.Message}");
+            _isLoading = false;
+            await InvokeAsync(StateHasChanged); 
+            // Snackbar.Add($"Gagal menampilkan data.", Severity.Error);
+        }
+    }
+
+    private async Task OnPageChanged(int newPage)
+    {
+        _pageNumber = newPage;
+        await LoadUsers();
+    }
+
+    private async Task AddUser()
+    {
+        var parameters = new DialogParameters
+        {
+            ["IsEditMode"] = false
+        };
+
+        var dialog = DialogService.Show<UserAdminDialog>("Add User", parameters);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            @* Snackbar.Add("User dialog closed. Reloading data...", Severity.Info); *@
+            await LoadUsers();
+        }
+    }
+
+
+    private async Task EditUser(UserModel user)
+{
+    var parameters = new DialogParameters
+    {
+        ["User"] = user,
+        ["IsEditMode"] = true
+    };
+
+    var dialog = DialogService.Show<UserAdminDialog>("Edit User", parameters);
+    var result = await dialog.Result;
+
+    if (!result.Canceled && result.Data is UserModel updatedUser)
+    {
+    var updateModel = new UserUpdateModel
+    {
+        Username = updatedUser.Username,
+        Email = updatedUser.Email,
+        IsActivated = updatedUser.IsActivated,
+        UserRoleId = updatedUser.UserRoleId,
+        Password = updatedUser.Password // Password sudah final dari dialog
+    };
+    try
+    {
+        var apiResult = await UserService.UpdateUserAsync(user.Id, updateModel);
+        if (apiResult.Success && apiResult.Data != null)
+        {
+            var existing = _users.FirstOrDefault(u => u.Id == user.Id);
+            if (existing != null)
+            {
+                existing.Username = apiResult.Data.Username;
+                existing.Email = apiResult.Data.Email;
+                existing.IsActivated = apiResult.Data.IsActivated;
+                existing.UserRoleId = apiResult.Data.UserRoleId;
+                existing.Role = apiResult.Data.Role;
+                existing.UpdatedAt = apiResult.Data.UpdatedAt;
+            }
+            @* Snackbar.Add("User updated successfully.", Severity.Success); *@
+        }
+        else
+        {
+            Snackbar.Add(apiResult.Message, Severity.Error);
+        }
+    }
+    catch (Exception ex)
+    {
+        @* Snackbar.Add($"Error updating user: {ex.Message}", Severity.Error); *@
+    }
+}
+
+}
+
+    private async Task DeleteUser(UserModel user)
+    {
+        bool? confirm = await DialogService.ShowMessageBox(
+            "Confirm Delete",
+            $"Are you sure you want to delete '{user.Username}'?",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (confirm == true)
+        {
+            try
+            {
+                var apiResult = await UserService.DeleteUserAsync(user.Id);
+                if (apiResult.Success)
+                {
+                    _users.Remove(user);
+                    Snackbar.Add("Berhasil menghapus User.", Severity.Success);
+
+                    // Jika setelah hapus data page saat ini kosong dan bukan halaman pertama → pindah ke halaman sebelumnya
+                    if ((_users == null || !_users.Any()) && _pageNumber > 1)
+                    {
+                        _pageNumber--;
+                        await LoadUsers();
+                    }
+                    // Jika tetap kosong (berarti data sudah habis semua) → pastikan di page pertama
+                    else if ((_users == null || !_users.Any()) && _pageNumber <= 1)
+                    {
+                        _pageNumber = 1;
+                        await LoadUsers();
+                    }
+                }
+                else
+                {
+                    Snackbar.Add(apiResult.Message, Severity.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Gagal menghapus User: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+}

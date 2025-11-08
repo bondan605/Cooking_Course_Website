@@ -1,0 +1,562 @@
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Forms
+@using Frontend.Models
+@using Frontend.Services.Interface
+@using Frontend.Services
+@using System.Text.Json;
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment WebHostEnvironment
+@inject ISnackbar Snackbar
+@inject CourseSecureService CourseSecureService
+@inject ICategoryService CategoryService
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form" >
+        <MudTextField T="string"
+                      Label="Name"
+                      @bind-Value="_course.CourseName"
+                      For="@(() => _course.CourseName)"
+                      Margin="Margin.Dense"
+                      Immediate="true"
+                      Required="true" />
+        <MudTextField T="string"
+                      Label="Description"
+                      @bind-Value="_course.Description"
+                      For="@(() => _course.Description)"
+                      Margin="Margin.Dense"
+                      AutoGrow MaxLines="3"
+                      Immediate="true"
+                      Required="true" />
+        <MudNumericField T="decimal"
+                      Label="Course Price"
+                      @bind-Value="_course.CoursePrice"
+                      For="@(() => _course.CoursePrice)"
+                      Margin="Margin.Dense"
+                      Immediate="true"
+                      Required="true"
+                      Min="0"
+                      Format="N0"
+                      Adornment="Adornment.Start"
+                      AdornmentText="Rp"
+                      HideSpinButtons="true" />
+
+        @if (_categories != null && _categories.Any())
+        {
+            <MudSelect T="int"
+                       Label="Category"
+                       @bind-Value="_course.CategoryId"
+                       Margin="Margin.Dense"
+                       Variant="Variant.Outlined"
+                       Required="true">
+                @foreach (var category in _categories)
+                {
+                    <MudSelectItem Value="@category.CategoryId">@category.CategoryName</MudSelectItem>
+                }
+            </MudSelect>
+        }
+        else
+        {
+            <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="my-2" />
+            <MudText Typo="Typo.caption">Loading categories...</MudText>
+        }
+
+        @* Date Course Schedule *@
+            <MudText Typo="Typo.subtitle2" Class="mt-4 mb-2" style="color:#424242; font-size:14px; font-weight:400;">
+                Course Schedules
+                @if (!IsEditMode)
+                {
+                    <span style="color:red">*</span>
+                }
+            </MudText>
+                <div style="display: flex; gap: 8px; align-items: end;">
+                    <MudDatePicker T="DateTime?"
+                                   Label="Pilih Tanggal"
+                                   @bind-Date="_tempScheduleDate"
+                                   Margin="Margin.Dense"
+                                   MinDate="@_minDate"
+                                   PickerVariant="PickerVariant.Dialog"
+                                   ShowToolbar="false"
+                                   Style="flex: 1;" />
+                    <MudIconButton Color="Color.Success"
+                               Variant="Variant.Filled"
+                               OnClick="AddSchedule"
+                               Icon="@Icons.Material.Filled.Add"
+                               Size="Size.Medium"
+                               Style="width: 36px; height:36px;">
+                    </MudIconButton>
+                </div>
+
+                @if (_scheduleError)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Error" Class="mt-1">
+                        Minimal satu jadwal harus ditambahkan!
+                    </MudText>
+                }
+
+                @* Display Schedule List *@
+                @if (_course.ScheduleDates.Any())
+                {
+                    <MudPaper Class="mt-3 pa-3" Elevation="2">
+                        <MudText Typo="Typo.body2" Class="mb-2" style="font-weight:500;">
+                            Jadwal yang ditambahkan:
+                            @if (IsEditMode && _hasScheduleChanged)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-2">Modified</MudChip>
+                            }
+                        </MudText>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
+                        @foreach (var schedule in _course.ScheduleDates.OrderBy(d => d))
+                        {
+                            <MudChip T="DateTime"
+                                     Color="Color.Success"
+                                     OnClose="@(() => RemoveSchedule(schedule))"
+                                     Text="@schedule.ToString("dd MMM yyyy")"
+                                     Class="ma-1" />
+                        }
+                        </div>
+                    </MudPaper>
+                }
+                else if (IsEditMode)
+                {
+                    <MudAlert Severity="Severity.Info" Class="mt-2" Dense="true">
+                        Tidak ada jadwal. Anda bisa menambahkan jadwal baru.
+                    </MudAlert>
+                }
+
+            <MudSwitch @bind-Value="_course.IsActivated"
+                    Color="@(_course.IsActivated ? Color.Success : Color.Error)"
+                    Class="mt-3">
+                <span>@(_course.IsActivated ? "Active" : "Inactive")</span>
+            </MudSwitch>
+            
+        @* Image Upload *@
+
+            <MudText Typo="Typo.subtitle2" Class="mt-2 mb-2">Upload Image<span style="color:red">*</span></MudText>
+        @* <InputFile OnChange="OnFileSelected" accept="image/*" />  *@
+        <MudFileUpload T="IBrowserFile" 
+                       Accept="image/*" 
+                       FilesChanged="OnFileSelected"
+                       MaximumFileCount="1">        
+                <ActivatorContent>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               FullWidth
+                               Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.CloudUpload">
+                        Choose File
+                    </MudButton>
+                </ActivatorContent>
+        </MudFileUpload>
+
+            @if (_imageError)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Error">
+                    Gambar wajib diupload!
+                </MudText>
+            }
+
+        @if (!string.IsNullOrEmpty(_imagePreview))
+        {
+            <div style="width:100%; height:120px; border: 1px solid #ccc; border-radius: 8px; overflow: hidden; margin-top: 12px;">
+                <img src="@_imagePreview"
+                     alt="Preview"
+                     style="width: 100%; height: 100%; object-fit: contain; background: white;" />
+            </div>
+          
+        }
+
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Color="Color.Dark" OnClick="Cancel" Variant="Variant.Text">
+            Cancel
+        </MudButton>
+        <MudButton Color="Color.Success"
+                   OnClick="Save"
+                   Variant="Variant.Filled">
+            @(IsEditMode ? "Update" : "Create")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public CourseModel? Course { get; set; }
+    [Parameter] public bool IsEditMode { get; set; }
+
+    private CourseModel _course = new();
+    private CourseModel? _originalCourse;
+
+    private List<CategoryModel> _categories = new();
+    private string? _imagePreview;
+    private IBrowserFile? _selectedFile;
+    private string? _selectedFileName;
+    private bool _imageError = false;
+
+    private MudForm? _form;
+
+    //course schedule
+    private DateTime? _minDate = DateTime.Today;
+    private DateTime? _tempScheduleDate = DateTime.Today;
+    private List<DateTime> _originalScheduleDates = new();
+    private bool _scheduleError = false;
+    private bool _hasScheduleChanged = false;
+
+
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Load categories untuk dropdown
+        await LoadCategories();
+
+        // Initialize course data
+        if (Course != null)
+        {
+            _course = new CourseModel
+            {
+                Id = Course.Id,
+                CourseName = Course.CourseName,
+                Description = Course.Description,
+                ImageUrl = Course.ImageUrl,
+                CoursePrice = Course.CoursePrice,
+                CategoryId = Course.CategoryId,
+                IsActivated = Course.IsActivated,
+                ScheduleDates = GetScheduleDateFromCourse(Course)
+            };
+
+            string json = JsonSerializer.Serialize(_course);
+            _originalCourse = JsonSerializer.Deserialize<CourseModel>(json);
+
+            // Simpan salinan jadwal asli untuk deteksi perubahan
+            _originalScheduleDates = Course.ScheduleDates.ToList();
+
+            // Set image preview untuk edit mode
+            if (!string.IsNullOrEmpty(_course.ImageUrl))
+            {
+                _imagePreview = _course.ImageUrl;
+            }
+
+            //  Debug log untuk melihat data schedule
+            Console.WriteLine($"📅 Course ID: {_course.Id}");
+            Console.WriteLine($"📅 Schedule Count: {_course.ScheduleDates.Count}");
+            foreach (var date in _course.ScheduleDates)
+            {
+                Console.WriteLine($"   - {date:dd MMM yyyy}");
+            }
+        }
+        else
+        {
+            // Default values untuk create mode
+            _course.CategoryId = _categories.FirstOrDefault()?.CategoryId ?? 1;
+            _course.IsActivated = true; // Default active
+            _course.ScheduleDates = new List<DateTime>();
+            // _startDateValue = DateTime.Today;
+        }
+    }
+
+    private List<DateTime> GetScheduleDateFromCourse(CourseModel course)
+    {
+        var dates = new List<DateTime>();
+
+        if (course.Schedules != null && course.Schedules.Any())
+        {
+            dates.AddRange(course.Schedules.Select(s => s.ScheduleDate));
+            Console.WriteLine($"✅ Loaded {dates.Count} dates from Schedules");
+        }
+        else
+        {
+            Console.WriteLine("⚠️ No schedule data found in course");
+        }
+
+        return dates;
+    }
+    private void AddSchedule()
+    {
+        if (!_tempScheduleDate.HasValue)
+        {
+            Snackbar.Add("Pilih tanggal terlebih dahulu", Severity.Warning);
+            return;
+        }
+
+        var dateToAdd = _tempScheduleDate.Value.Date;
+
+        if (_course.ScheduleDates.Any(d => d.Date == dateToAdd))
+        {
+            Snackbar.Add("Tanggal sudah ada dalam daftar", Severity.Warning);
+            return;
+        }
+
+        // Masukkan input date ke dalam lis ScheduleDates
+        _course.ScheduleDates.Add(dateToAdd);
+        _scheduleError = false;
+
+        // Cek perubahan jadwal jika dalam mode edit
+        if (IsEditMode)
+        {
+            CheckScheduleChanges();
+        }
+
+        Snackbar.Add($"Jadwal '{dateToAdd:dd MM yyyy}' berhasil ditambahkan", Severity.Success);
+
+        // reset
+        _tempScheduleDate = DateTime.Today;
+    }
+
+    private void RemoveSchedule(DateTime dateToRemove)
+    {
+        _course.ScheduleDates.Remove(dateToRemove);
+
+        if (IsEditMode)
+        {
+            CheckScheduleChanges();
+        }
+
+        Snackbar.Add($"Jadwal '{dateToRemove:dd MM yyyy}' dihapus", Severity.Info);
+    }
+
+    private void CheckScheduleChanges()
+    {
+        if (!IsEditMode)
+        {
+            _hasScheduleChanged = false;
+            return;
+        }
+
+        // CEK JUMLAH JADWAL BERBEDA
+        if (_course.ScheduleDates.Count != _originalScheduleDates.Count)
+        {
+            _hasScheduleChanged = true;
+            return;
+        }
+
+        // cek jadwal yang ada
+        // dibandingkan berdasarkan urutan
+        var currentDates = _course.ScheduleDates.OrderBy(d => d).ToList();
+        var originalDates = _originalScheduleDates.OrderBy(d => d).ToList();
+
+        _hasScheduleChanged = !currentDates.SequenceEqual(originalDates);
+    }
+
+
+    private async Task LoadCategories()
+    {
+        try
+        {
+            var response = await CategoryService.GetCategoriesAsync();
+            _categories = response.ToList() ?? new List<CategoryModel>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ Error loading categories: {ex.Message}");
+            Snackbar.Add("Failed to load categories", Severity.Error);
+        }
+    }
+
+    private async Task OnFileSelected(IBrowserFile? file)
+    {
+        _selectedFile = file;
+        _selectedFileName = file.Name;
+        if (_selectedFile == null) return;
+
+        try
+        {
+            // Validate file size (5MB max)
+            const long maxSize = 5 * 1024 * 1024;
+            if (file.Size > maxSize)
+            {
+                Snackbar.Add("Ukuran file harus kurang dari 5MB.", Severity.Warning);
+                _selectedFile = null;
+                _selectedFileName = null;
+                _imagePreview = IsEditMode ? _course.ImageUrl : null;
+                return;
+            }
+
+            // Validate file type
+            var allowedTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp", "image/svg+xml" };
+            if (!allowedTypes.Contains(file.ContentType.ToLower()))
+            {
+                Snackbar.Add("Only image files are allowed (JPEG, PNG, GIF, WebP, SVG)", Severity.Warning);
+                return;
+            }
+
+            // Preview
+            using var stream = _selectedFile.OpenReadStream(maxSize);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+
+            var bytes = ms.ToArray();
+            _imagePreview = $"data:{_selectedFile.ContentType};base64,{Convert.ToBase64String(bytes)}";
+
+            _imageError = false;
+
+            StateHasChanged();
+
+            Snackbar.Add("Image uploaded successfully", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ Upload Error: {ex.Message}");
+            Snackbar.Add($"Upload failed: {ex.Message}", Severity.Error);
+        }
+    }
+
+
+    private bool IsFormValid()
+    {
+        return !string.IsNullOrWhiteSpace(_course.CourseName) &&
+               !string.IsNullOrWhiteSpace(_course.Description) && 
+               !string.IsNullOrWhiteSpace(_course.ImageUrl) && 
+               _course.CoursePrice > 0 &&
+               _course.CategoryId > 0;
+    }
+
+    private bool HasCourseChanged()
+    {
+        if (!IsEditMode || _originalCourse == null)
+        {
+            return true;
+        }
+
+        if (_course.CourseName != _originalCourse.CourseName) return true;
+        if (_course.Description != _originalCourse.Description) return true;
+        if (_course.CoursePrice != _originalCourse.CoursePrice) return true;
+        if (_course.CategoryId != _originalCourse.CategoryId) return true;
+        if (_course.IsActivated != _originalCourse.IsActivated) return true;
+
+        var originalStartDate = _originalCourse.ScheduleDates.FirstOrDefault();
+        var currentStartDate = _course.ScheduleDates.FirstOrDefault();
+        if (originalStartDate != currentStartDate) return true;
+
+        if (_selectedFileName != null) return true;
+        if (_course.ImageUrl != _originalCourse.ImageUrl) return true; 
+
+        // cek jadwal
+        if (_hasScheduleChanged) return true;
+
+        // Jika semua properti dan file sama, tidak ada perubahan
+        return false;
+    }
+
+    private async Task Save()
+    {
+        // if (!IsFormValid())
+        // {
+        //     Snackbar.Add("Periksa kembali input yang wajib diisi", Severity.Error);
+        //     return;
+        // }
+
+        await _form!.Validate();
+        bool imageValid = !string.IsNullOrEmpty(_course.ImageUrl) || _selectedFileName != null;
+        _imageError = !imageValid;
+
+        bool scheduleValid = IsEditMode || _course.ScheduleDates.Any(); 
+        _scheduleError = !scheduleValid;
+
+        if (!_form.IsValid || !imageValid || !scheduleValid)
+        {
+            if (!_form.IsValid)
+                Snackbar.Add("Periksa kembali input yang wajib diisi.", Severity.Error);
+            if (!imageValid)
+                Snackbar.Add("Gambar wajib diupload sebelum menyimpan.", Severity.Error);
+            if (!scheduleValid)
+                Snackbar.Add("Minimal satu jadwal harus ditambahkan.", Severity.Error);
+            return;
+        }
+
+        if (IsEditMode && !HasCourseChanged())
+        {
+            Snackbar.Add("Tidak ada perubahan yang terdeteksi.", Severity.Info); 
+            return; 
+        }
+
+        // Handle image upload jika ada file baru yang dipilih
+        string? tempImagePath = null;
+        try
+        {
+            if(_selectedFile != null)
+            {
+                var folderPath = Path.Combine(WebHostEnvironment.WebRootPath, "images", "course");
+                if (!Directory.Exists(folderPath))
+                    Directory.CreateDirectory(folderPath);
+
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(_selectedFile.Name)}";
+                var savePath = Path.Combine(folderPath, fileName);
+
+                // Hapus gambar lama jika ada dan sedang mode edit
+                if (IsEditMode && !string.IsNullOrEmpty(Course?.ImageUrl))
+                {
+                    var oldFilePath = Path.Combine(WebHostEnvironment.WebRootPath, Course.ImageUrl.Replace('/', Path.DirectorySeparatorChar));
+                    if (File.Exists(oldFilePath))
+                    {
+                        File.Delete(oldFilePath);
+                    }
+                }
+
+                using var stream = _selectedFile.OpenReadStream(_selectedFile.Size); // Menggunakan ukuran file sebenarnya
+                using var fs = new FileStream(savePath, FileMode.Create);
+                await stream.CopyToAsync(fs);
+
+                tempImagePath = savePath;
+                _course.ImageUrl = $"images/course/{fileName}";
+            }
+
+            CourseModel? savedCourse;
+            if (IsEditMode)
+            {
+                savedCourse = await CourseSecureService.UpdateCourseAsync(Course!.Id, _course);
+            }
+            else
+            {
+                savedCourse = await CourseSecureService.CreateCourseAsync(_course);
+            }
+
+            if (savedCourse != null)
+            {
+                Snackbar.Add($"Data Course berhasil disimpan!", Severity.Success);
+                MudDialog.Close(DialogResult.Ok(savedCourse));
+            }
+            else
+            {
+                // Rollback file upload jika API gagal
+                if (tempImagePath != null && File.Exists(tempImagePath))
+                    File.Delete(tempImagePath);
+
+                Snackbar.Add("Gagal menyimpan data Course.", Severity.Error);
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Pesan dari backend langsung ditampilkan
+            Snackbar.Add(ex.Message, Severity.Warning);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Save Error] {ex.Message}");
+
+            // Rollback file upload jika terjadi exception
+            if (tempImagePath != null && File.Exists(tempImagePath))
+                File.Delete(tempImagePath);
+
+            // Penanganan error yang lebih baik bisa diimplementasikan di service
+            if (ex.Message.Contains("sudah ada", StringComparison.OrdinalIgnoreCase))
+                Snackbar.Add(ex.Message, Severity.Error);
+            else if (ex.Message.Contains("required", StringComparison.OrdinalIgnoreCase))
+                Snackbar.Add("Nama Course wajib diisi.", Severity.Error);
+            else if (ex.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+                Snackbar.Add("Kategori tidak ditemukan.", Severity.Error);
+            else
+                Snackbar.Add(IsEditMode
+                    ? "Terjadi kesalahan saat memperbarui Course."
+                    : "Terjadi kesalahan saat menyimpan Course.",
+                    Severity.Error);
+        }
+    }
+
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+}

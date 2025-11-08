@@ -1,0 +1,119 @@
+@implements IDisposable
+@inject IJSRuntime JS
+
+@using Frontend.Services
+@inject AuthenticationStateService AuthState
+@using System.Text
+@using System.Text.Json
+@inject NavigationManager Navigation
+@inject HttpClient Http
+
+<MudAppBar Elevation="0" Style="padding: 18px 50px">
+    <MudLink Href="/">
+        <MudImage Class="mud-logo" Src="images/soup-logo.svg" />
+    </MudLink>
+    <MudSpacer />
+    <MudStack Spacing="5" Row="true">
+
+        @if (AuthState.IsUserLoggedIn)
+        {
+            <MudStack Spacing="10" Row="true" Class="align-center header-logged-in-stack">
+                <MudIconButton OnClick="GoToCart" Icon="@Icons.Material.Filled.ShoppingCart" Edge="Edge.Start"
+                    Class="mud-button-keranjang" Size="Size.Medium">
+                </MudIconButton>
+                <MudButton OnClick="GoToMyClass" Class="mud-button-myClass hide-on-small">
+                    <MudText Typo="Typo.h6">My Class</MudText>
+                </MudButton>
+                <MudButton OnClick="GoToInvoice" Class="mud-button-myClass hide-on-small">
+                    <MudText Typo="Typo.h6">Invoice</MudText>
+                </MudButton>
+
+                <p style="font-size: 20px; color: #000000;" class="hide-on-small">|</p>
+                <MudIconButton OnClick="GoToProfile" Icon="@Icons.Material.Filled.Person" Edge="Edge.Start"
+                    style="color:#FABC1D;" Size="Size.Medium" Class="hide-on-small">
+                </MudIconButton>
+
+                <MudIconButton OnClick="LogOutAsync" Icon="@Icons.Material.Filled.Logout" Edge="Edge.Start"
+                    style="width: 18px; height: 18px;" Class="hide-on-small">
+                </MudIconButton>
+
+                <MudMenu Icon="@Icons.Material.Filled.Person" Color="Color.Inherit" Size="Size.Medium"
+                    Class="d-flex d-sm-none profile-menu-icon menu-size-fix">
+                    <MudMenuItem OnClick="GoToProfile">Profile</MudMenuItem>
+                    <MudMenuItem OnClick="GoToMyClass">My Class</MudMenuItem>
+                    <MudMenuItem OnClick="GoToInvoice">Invoice</MudMenuItem>
+                    <MudDivider Class="my-2" />
+                    <MudMenuItem OnClick="LogOutAsync">Logout</MudMenuItem>
+                </MudMenu>
+            </MudStack>
+        }
+        else
+        {
+            <MudButton OnClick="GoToLogin" Variant="Variant.Text" Class="mud-button-secondary">Login</MudButton>
+            <MudButton OnClick="GoToRegister" Variant="Variant.Filled" Class="mud-button-primary">Register</MudButton>
+        }
+    </MudStack>
+</MudAppBar>
+
+@code {
+    protected override void OnInitialized()
+    {
+        AuthState.OnChange += HandleAuthStateChanged;
+    }
+
+    private async void HandleAuthStateChanged()
+    {
+        // Jalankan StateHasChanged di UI thread
+        await InvokeAsync(StateHasChanged);
+    }
+    public void Dispose()
+    {
+        AuthState.OnChange -= HandleAuthStateChanged;
+    }
+
+    void GoToLogin() => Navigation.NavigateTo("/login");
+    void GoToRegister() => Navigation.NavigateTo("/register");
+    void GoToMyClass() => Navigation.NavigateTo("/my-class");
+    void GoToInvoice() => Navigation.NavigateTo("/my-invoice");
+    void GoToProfile() => Navigation.NavigateTo("/profile");
+    void GoToCart() => Navigation.NavigateTo("/checkout");
+
+    private async Task LogOutAsync()
+    {
+        try
+        {
+            // Ambil refresh token dari localStorage
+            var refreshToken = await JS.InvokeAsync<string>("localStorage.getItem", "refreshToken");
+
+            // Hapus token di frontend
+            await JS.InvokeVoidAsync("localStorage.removeItem", "accessToken");
+            await JS.InvokeVoidAsync("localStorage.removeItem", "refreshToken");
+            await JS.InvokeVoidAsync("localStorage.removeItem", "tokenExpiration");
+            await JS.InvokeVoidAsync("localStorage.removeItem", "userRole");
+
+            AuthState.IsUserLoggedIn = false;
+
+            // Kirim request ke backend untuk logout
+            if (!string.IsNullOrEmpty(refreshToken))
+            {
+                var content = new StringContent(
+                JsonSerializer.Serialize(new { refreshToken }),
+                Encoding.UTF8,
+                "application/json"
+                );
+
+                var revokeResponse = await Http.PostAsJsonAsync("api/Auth/logout", new { RefreshToken = refreshToken });
+            }
+
+            // Redirect ke login
+            Navigation.NavigateTo("/login", true);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saat logout: {ex.Message}");
+            // Tetap redirect ke login
+            Navigation.NavigateTo("/login", true);
+        }
+    }
+
+}

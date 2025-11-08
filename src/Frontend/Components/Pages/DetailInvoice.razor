@@ -1,0 +1,225 @@
+@page "/detail-invoice/{invoiceId:int}"
+
+@using Frontend.Models
+@using Frontend.Services
+@inject CheckoutSecureService CheckoutService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<Header />
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pa-0 px-18 my-8 mx-auto mb-18">
+    <MudBreadcrumbs Items="_items" Separator=">" Class="px-0"></MudBreadcrumbs>
+
+    <MudText Typo="Typo.h4" Class="title-invoice my-7">Details Invoice</MudText>
+
+    @if (InvoiceDetail == null)
+    {
+        <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+    }
+    else if (!InvoiceDetail.Any())
+    {
+        <MudText Typo="Typo.body1">Tidak ada data invoice.</MudText>
+    }
+    else
+    {
+        <div Class="d-flex flex-column gap-2 mb-10">
+            <div Class="d-flex gap-6">
+                <p style="width: 130px">No. Invoice :</p>
+                <p>@InvoiceNumber</p>
+            </div>
+            <div Class="d-flex justify-space-between">
+                <div Class="d-flex gap-6">
+                    <p style="width: 130px">Date :</p>
+                    <p>@InvoiceDate.ToString("dd MMMM yyyy", new System.Globalization.CultureInfo("en-US"))</p>
+                </div>
+                <div Class="d-flex gap-6">
+                    <h4>Total Price</h4>
+                    <h4>IDR @TotalPrice.ToString("N0")</h4>
+                </div>
+            </div>
+        </div>
+
+        <MudTable Items="@InvoiceDetail" Hover="true" Breakpoint="Breakpoint.Sm" Class="custom-table">
+            <HeaderContent>
+                <MudTh>No</MudTh>
+                <MudTh>Course Name</MudTh>
+                <MudTh>Type</MudTh>
+                <MudTh>Schedule</MudTh>
+                <MudTh>Price</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="No">@context.Index</MudTd>
+                <MudTd DataLabel="Course Name">@context.CourseName</MudTd>
+                <MudTd DataLabel="Type">@context.Category</MudTd>
+                <MudTd DataLabel="Schedule">
+                    @context.Schedule.ToString("dddd, dd MMMM yyyy", new System.Globalization.CultureInfo("en-US"))
+                </MudTd>
+                <MudTd DataLabel="Price">IDR @context.Price.ToString("N0")</MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudContainer>
+
+<Footer />
+
+<style>
+    p {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 500;
+        font-size: 18px;
+        color: #4F4F4F;
+    }
+
+    h4 {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 700;
+        font-size: 18px;
+        color: #4F4F4F;
+    }
+    
+    @@media (max-width: 768px) {
+    .d-flex.gap-6 {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    .d-flex.justify-space-between {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .title-invoice {
+        font-size: 1.25rem;
+        margin-bottom: 1rem;
+    }
+
+    p, h4 {
+        font-size: 16px !important;
+    }
+
+    .mud-container {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+    
+    .mud-table-cell {
+        display: flex;
+        justify-content: flex-start;
+        align-items: flex-start;
+        gap: 12px;
+        text-align: left !important;
+        padding: 6px 8px !important;
+    }
+
+    
+    .mud-table-cell::before {
+        flex: 0 0 110px;
+        font-weight: 600;
+        color: #333;
+        text-align: left;
+        white-space: nowrap;
+    }
+
+    
+    .mud-table-cell > * {
+        flex: 1;
+        text-align: left;
+        white-space: normal;
+        word-wrap: break-word;
+    }
+
+    
+    .mud-table-row {
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    
+    .mud-table-cell::before,
+    .mud-table-cell > * {
+        font-size: 14px;
+    }
+    
+    .d-flex.justify-space-between .d-flex:last-child {
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    
+    .d-flex.justify-space-between .d-flex:last-child h4:first-child {
+        flex: 0 0 130px;
+    }
+
+    .d-flex.justify-space-between .d-flex:last-child h4:last-child {
+        flex: 1;
+        text-align: left; 
+    }
+}
+
+</style>
+
+@code {
+    [Parameter] public int invoiceId { get; set; }
+
+    private List<BreadcrumbItem> _items =
+    [
+    new("Home", href: "/"),
+new("Invoice", href: "/my-invoice"),
+new("Details Invoice", href: "#", disabled: true)
+    ];
+
+    private List<InvoiceDetailItem>? InvoiceDetail;
+    private string InvoiceNumber = string.Empty;
+    private DateTime InvoiceDate;
+    private decimal TotalPrice;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var response = await CheckoutService.GetInvoiceDetailAsync(invoiceId);
+            if (response != null && response.Success && response.Data != null && response.Data.Any())
+            {
+                var data = response.Data;
+                var first = data.First();
+
+                // ambil header invoice dari item pertama
+                InvoiceNumber = $"SOU0000{first.InvoiceId}";
+                InvoiceDate = first.InvoiceDate;
+                TotalPrice = first.TotalPaid;
+
+                // isi tabel detail kursus
+                InvoiceDetail = data.Select((x, i) => new InvoiceDetailItem
+                {
+                    InvoiceId = x.InvoiceId,
+                    Index = i + 1,
+                    CourseName = x.CourseName,
+                    Category = x.Category,
+                    Schedule = x.Schedule,
+                    Price = x.Price
+                }).ToList();
+            }
+            else
+            {
+                Snackbar.Add("Tidak dapat memuat detail invoice.", Severity.Warning);
+                InvoiceDetail = new();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Gagal memuat data invoice: {ex.Message}", Severity.Error);
+            InvoiceDetail = new();
+        }
+    }
+
+    public class InvoiceDetailItem
+    {
+        public int InvoiceId { get; set; }
+        public int Index { get; set; }
+        public string CourseName { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public DateTime Schedule { get; set; }
+        public decimal Price { get; set; }
+    }
+}

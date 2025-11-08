@@ -1,0 +1,94 @@
+@using Frontend.Models
+@using Frontend.Services
+@using Frontend.Services.Interface
+@inject ICategoryService CategoryService
+
+<MudPaper Square Class="landing-footer" Style="background:#5B4947; color:white;">
+    <MudContainer MaxWidth="MaxWidth.Large">
+        <MudGrid Spacing="3">
+            <MudItem xs="12" sm="4">
+                <h5>About Us</h5>
+                <p>Soup adalah destinasi utama Anda untuk kursus memasak daring yang komprehensif. Kami menyajikan berbagai kategori makanan—mulai dari Asian, Eastern, hingga Dessert dan Cookies—serta minuman seperti Cold Drink dan Hot Drinks, bahkan panduan membuat Junkfood favorit Anda. Tingkatkan keahlian kuliner Anda dengan mudah dan temukan passion memasak terbaik Anda bersama Soup. </p>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <h5>Product</h5>
+                @if (_categories == null)
+                {
+                    <MudProgressCircular Indeterminate="true" Size="Size.Small" />
+                    <p style="color:white;">Loading categories...</p>
+                }
+                else
+                {
+                <MudStack Row="true">
+                    <MudItem>
+                        <ul>
+                            @foreach (var category in _categories.Take(4))
+                            {
+                                <li style="font-size: 16px !important">
+                                    <a Href="@($"/list-class/{category.CategoryId}")" Style="color: white; padding: 0;">
+                                        @category.CategoryName
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </MudItem>
+                    <MudItem>
+                        <ul>
+                            @foreach (var category in _categories.Skip(4).Take(4))
+                    {
+                        <li style="font-size: 16px !important">
+                            <a Href="@($"/list-class/{category.CategoryId}")" style="color: white; padding: 0;">
+                                @category.CategoryName
+                            </a>
+                        </li>
+                    }
+                        </ul>
+                    </MudItem>
+                </MudStack>
+                }
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <h5>Address</h5>
+                <p>Jalan Raya Pahlawan Kuliner No. 45, Kelurahan Rasa Baru, Kecamatan Lidah Enak, 10230.</p>
+                <h5>Contact Us</h5>
+                <MudStack Row="true" Spacing="2">
+                    <MudIconButton Icon="@Icons.Material.Filled.Phone" class="icon-color" />
+                    <MudIconButton Icon="@Icons.Custom.Brands.Instagram" class="icon-color" />
+                    <MudIconButton Icon="@Icons.Custom.Brands.YouTube" class="icon-color" />
+                    <MudIconButton Icon="@Icons.Custom.Brands.Telegram" class="icon-color" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Email" class="icon-color" />
+                </MudStack>
+            </MudItem>
+        </MudGrid>
+    </MudContainer>
+</MudPaper>
+@code {
+    private IEnumerable<CategoryModel>? _categories;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var response = await CategoryService.GetAllCategoriesAsync(
+            pageNumber: 1,
+            pageSize: 15,
+            sortBy: "id",
+            sortDirection: "asc"
+        );
+        if (response.Success && response.Data != null)
+        {
+            var activeCategories = response.Data.Where(c => c.IsActivated);
+            _categories = activeCategories;
+        }
+        else
+        {
+            _categories = new List<CategoryModel>();
+            Console.WriteLine("Failed to load categories for footer.");
+        }
+    }
+}
+
+<style>
+@@media (max-width: 540px)
+{
+    
+}
+</style>

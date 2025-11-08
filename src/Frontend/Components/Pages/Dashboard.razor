@@ -1,0 +1,194 @@
+@page "/dashboard"
+@layout AdminLayout
+@using Frontend.Models
+@using Frontend.Services
+@using Frontend.Services.Interface
+@inject ITransactionService TransactionService
+@inject IUserService UserService
+@inject IPaymentMethodService PaymentMethodService
+@inject NavigationManager NavManager
+
+<style>
+    .table-outline {
+        border: 2px solid #81C784;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .table-header {
+        color: white !important;
+        background-color: #81C784 !important;
+        text-align: center !important;
+    }
+
+    .table-data {
+        overflow-wrap: break-word;
+        white-space: normal;
+    }
+
+    * {
+        font-family: "Montserrat", sans-serif;
+    }
+</style>
+<ProtectedRoute RequiredRole="ADMIN">
+<MudPaper Class="pa-4 mb-4" Style="background-color: white;">
+    <MudText Typo="Typo.h5" Class="mb-4">Welcome, Admin</MudText>
+
+    <!-- Statistik -->
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" sm="4">
+            <MudPaper Class="pa-4 d-flex flex-column align-center justify-center"
+                      Style="background-color:#D50000; color:white;">
+                <div class="d-flex align-center mb-1">
+                    <MudIcon Icon="@Icons.Material.Filled.People" Size="Size.Medium" Class="mr-1" />
+                    <MudText Typo="Typo.subtitle2">Total User Active</MudText>
+                </div>
+                <MudText Typo="Typo.h4" Class="fw-bold">@(_users.Count(u => Convert.ToInt32(u.IsActivated) == 1))</MudText>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="4">
+            <MudPaper Class="pa-4 d-flex flex-column align-center justify-center"
+                      Style="background-color:#1A237E; color:white;">
+                <div class="d-flex align-center mb-1">
+                    <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" Size="Size.Medium" Class="mr-1" />
+                    <MudText Typo="Typo.subtitle2">Total Payment Method</MudText>
+                </div>
+                <MudText Typo="Typo.h4" Class="fw-bold">@_paymentMethods.Count(u => Convert.ToInt32(u.IsActivated) == 1)</MudText>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="4">
+            <MudPaper Class="pa-4 d-flex flex-column align-center justify-center"
+                      Style="background-color:#6a1b9a; color:white;">
+                <div class="d-flex align-center mb-1">
+                    <MudIcon Icon="@Icons.Material.Filled.Receipt" Size="Size.Medium" Class="mr-1" />
+                    <MudText Typo="Typo.subtitle2">Total Transaction</MudText>
+                </div>
+                <MudText Typo="Typo.h4" Class="fw-bold">@_transactions.Count</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <!-- Loading / Empty -->
+    @if (_isLoading)
+    {
+        <div class="d-flex justify-center py-6">
+            <MudProgressCircular Indeterminate="true" Color="Color.Success" Size="Size.Large" />
+        </div>
+    }
+    else if (!_transactions.Any())
+    {
+        <MudAlert Severity="Severity.Info" Class="my-4">No transactions found.</MudAlert>
+    }
+    else
+    {
+        <!-- Table -->
+        <MudTable Items="PagedTransactions" Hover="true" Bordered="true" Striped="true" Dense="true" Class="table-outline" RowsPerPage="int.MaxValue">
+            <HeaderContent>
+                <MudTh Class="table-header">Email</MudTh>
+                <MudTh Class="table-header">Invoice</MudTh>
+                <MudTh Class="table-header">Date</MudTh>
+                <MudTh Class="table-header">Total Course</MudTh>
+                <MudTh Class="table-header">Total Paid</MudTh>
+                <MudTh Class="table-header">Action</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd DataLabel="Email">@(_users.FirstOrDefault(u => u.Id == context.UserId)?.Email)</MudTd>
+                <MudTd DataLabel="Invoice">@($"INV{context.InvoiceId:D3}")</MudTd>
+                <MudTd DataLabel="Date">@context.TransactionDate.ToString("dddd, dd MMM yyyy")</MudTd>
+                <MudTd DataLabel="Total Course">@context.ItemCount</MudTd>
+                <MudTd DataLabel="Total Paid">@($"IDR {context.TotalPaid:n0}")</MudTd>
+                <MudTd DataLabel="Action">
+                    <MudButton Variant="Variant.Filled" Color="Color.Warning" Size="Size.Small"
+                            OnClick="@(() => NavigateToDetails(context.InvoiceId))">
+                        Details
+                    </MudButton>
+                </MudTd>
+            </RowTemplate>
+
+            <!-- Pagination Controls -->
+            <PagerContent>
+                <MudGrid Class="mt-4 pa-4" Justify="Justify.FlexEnd" AlignItems="AlignItems.Center">
+                    <MudItem>
+                        <MudText Typo="Typo.body2">
+                            Showing @((_pageNumber - 1) * _pageSize + 1)
+                            to @Math.Min(_pageNumber * _pageSize, _transactions.Count)
+                            of @_transactions.Count transactions
+                        </MudText>
+                    </MudItem>
+                    <MudItem>
+                        <MudPagination Color="Color.Success"
+                                       Size="Size.Small"
+                                       Count="TotalPages"
+                                       Selected="_pageNumber"
+                                       SelectedChanged="OnPageChanged"
+                                       ShowPageButtons="false"
+                                       ShowFirstButton="true"
+                                       ShowLastButton="true" />
+                    </MudItem>
+                    <MudItem>
+                        <MudSelect @bind-Value="_pageSize"
+                            Variant="Variant.Outlined"
+                            Margin="Margin.Dense"
+                            AnchorOrigin="Origin.BottomCenter"
+                            TransformOrigin="Origin.TopCenter"
+                            Style="min-width: 80px;">
+                            <MudSelectItem Value="5">5</MudSelectItem>
+                            <MudSelectItem Value="10">10</MudSelectItem>
+                            <MudSelectItem Value="20">20</MudSelectItem>
+                            <MudSelectItem Value="50">50</MudSelectItem>
+                            <MudSelectItem Value="@_transactions.Count">All (@_transactions.Count)</MudSelectItem>
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            </PagerContent>
+        </MudTable>
+    }
+</MudPaper>
+</ProtectedRoute>
+@code {
+    private List<UserModel> _users = new();
+    private List<PaymentMethodModel> _paymentMethods = new();
+    private List<TransactionModel> _transactions = new();
+    private bool _isLoading = true;
+
+    // Pagination (frontend)
+    private int _pageNumber = 1;
+    private int _pageSize = 10;
+    private int TotalPages => (int)Math.Ceiling((double)_transactions.Count / _pageSize);
+    private IEnumerable<TransactionModel> PagedTransactions =>
+        _transactions.Skip((_pageNumber - 1) * _pageSize).Take(_pageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _isLoading = true;
+
+            var userResponse = await UserService.GetAllUsersAsync(pageNumber: 1, pageSize: int.MaxValue);
+            _users = userResponse.Data?.ToList() ?? new List<UserModel>();
+
+            var paymentResponse = await PaymentMethodService.GetPaymentPerPageAsync();
+            _paymentMethods = paymentResponse.Data?.ToList() ?? new List<PaymentMethodModel>();
+
+            _transactions = await TransactionService.GetAllAsync() ?? new List<TransactionModel>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading dashboard data: {ex.Message}");
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void OnPageChanged(int newPage) => _pageNumber = newPage;
+
+    private void NavigateToDetails(int invoiceId)
+    {
+        NavManager.NavigateTo($"/transaction/{invoiceId}");
+    }
+}

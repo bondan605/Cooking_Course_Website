@@ -1,0 +1,241 @@
+@using MudBlazor
+@using Frontend.Models
+@using Frontend.Services.Interface
+@inject ISnackbar Snackbar
+@inject IUserService UserService
+@* @using BCrypt.Net; *@
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form" Valid="()=>_isValid=true" Invalid="()=>_isValid=false">
+            <MudTextField T="string" Label="Username" @bind-Value="_user.Username" Required="true" Immediate="true" Validation="@ValidateUsername" />
+            <MudTextField T="string" Label="Email" @bind-Value="_user.Email" Required="true" Immediate="true" Validation="@ValidateEmail" />
+
+            <MudTextField T="string"
+                          Label="Password"
+                          @bind-Value="_password"
+                          InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                          Required="@(!IsEditMode)"   
+                          Immediate="true"
+                          Adornment="Adornment.End"
+                           HelperText="@(IsEditMode ? "Kosongkan jika tidak ingin mengubah password." : null)"
+                          Validation="@ValidatePassword"
+                          AdornmentIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                          OnAdornmentClick="TogglePasswordVisibility" />
+
+            <MudSelect T="int" Label="Role" @bind-Value="_user.UserRoleId" Required="true">
+                <MudSelectItem Value="0" Disabled="true">Pilih Role</MudSelectItem>
+                @foreach (var role in _roles)
+                {
+                    <MudSelectItem Value="@role.Id">@role.Name</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSwitch @bind-Value="_user.IsActivated" Color="@(_user.IsActivated ? Color.Success : Color.Error)">
+                <span>@(_user.IsActivated ? "Active" : "Inactive")</span>
+            </MudSwitch>
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Color="Color.Dark" OnClick="Cancel" Variant="Variant.Text">Cancel</MudButton>
+        <MudButton Color="Color.Success" Variant="Variant.Filled" Disabled="@(!_isValid)" OnClick="Save">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public UserModel? User { get; set; }
+    [Parameter] public bool IsEditMode { get; set; }
+
+    private MudForm _form = default!;
+    private bool _isValid = true;
+    private UserModel _user = new();
+    private UserCreateModel _createUser = new();
+
+    private string _password = string.Empty;
+    private bool _showPassword = false;
+
+    private List<(int Id, string Name)> _roles = new()
+    {
+        (1, "Admin"),
+        (2, "User")
+    };
+
+    protected override void OnInitialized()
+    {
+        if (IsEditMode && User != null)
+        {
+            _user = new UserModel
+            {
+                Id = User.Id,
+                Username = User.Username,
+                Email = User.Email,
+                IsActivated = User.IsActivated,
+                UserRoleId = User.UserRoleId,
+                Password = User.Password
+            };
+            _password = string.Empty; // dikosongkan saat edit
+        }
+        else
+        {
+            _user.UserRoleId = 0;
+        }
+    }
+
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
+
+    // private string HashPassword(string password) => BCrypt.HashPassword(password, workFactor: 11);
+
+    private string? ValidateUsername(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return "Username wajib diisi.";
+        return null;
+    }
+
+    private string? ValidateEmail(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return "Email wajib diisi.";
+
+        var pattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
+        return System.Text.RegularExpressions.Regex.IsMatch(value, pattern)
+            ? null
+            : "Format email tidak valid.";
+    }
+
+    private string? ValidatePassword(string? value)
+{
+    var regex = new System.Text.RegularExpressions.Regex(
+        @"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$"
+    );
+
+    if (IsEditMode)
+    {
+        // Saat edit, boleh kosong (tidak ingin ubah password)
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        if (value.Length < 8)
+            return "Password minimal 8 karakter.";
+
+            if (!regex.IsMatch(value))
+                return "Password harus mengandung minimal 1 huruf kapital, 1 huruf kecil, 1 angka, dan 1 simbol.";
+    }
+    else
+    {
+        // Saat create, wajib isi dan minimal 6 karakter
+        if (string.IsNullOrWhiteSpace(value))
+            return "Password wajib diisi.";
+
+        if (value.Length < 8)
+            return "Password minimal 8 karakter.";
+
+        if (!regex.IsMatch(value))
+            return "Password harus mengandung minimal 1 huruf kapital, 1 huruf kecil, 1 angka, dan 1 simbol.";
+    }
+
+    return null;
+}
+
+    private async Task Save()
+{
+    try
+    {
+        await _form.Validate();
+        if (!_form.IsValid || _user.UserRoleId == 0)
+        {
+            if (!_form.IsValid)
+                Snackbar.Add("Periksa kembali input yang belum valid.", Severity.Error);
+            if (_user.UserRoleId == 0)
+                Snackbar.Add("Silakan pilih role terlebih dahulu.", Severity.Error);
+            return;
+        }
+
+        if (IsEditMode)
+        {
+            bool isPasswordChanged = !string.IsNullOrWhiteSpace(_password);
+            bool isDataChanged =
+                _user.Username != User!.Username ||
+                _user.Email != User!.Email ||
+                _user.IsActivated != User!.IsActivated ||
+                _user.UserRoleId != User!.UserRoleId ||
+                isPasswordChanged;
+
+            if (!isDataChanged)
+            {
+                Snackbar.Add("Tidak ada perubahan yang terdeteksi.", Severity.Info);
+                return;
+            }
+
+            var updateModel = new UserUpdateModel
+            {
+                Username = _user.Username,
+                Email = _user.Email,
+                IsActivated = _user.IsActivated,
+                UserRoleId = _user.UserRoleId,
+                Password = string.IsNullOrWhiteSpace(_password) ? null : _password
+            };
+
+            var updateResult = await UserService.UpdateUserAsync(_user.Id, updateModel);
+
+            if (updateResult is not null && updateResult.Success)
+            {
+                _user.Password = updateModel.Password;
+                MudDialog.Close(DialogResult.Ok(_user));
+                Snackbar.Add("Data user berhasil diperbarui.", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(updateResult?.Message ?? "Gagal memperbarui user.", Severity.Error);
+                return;
+            }
+        }
+        else
+        {
+            var createModel = new UserCreateModel
+            {
+                Username = _user.Username,
+                Email = _user.Email,
+                IsActivated = _user.IsActivated,
+                UserRoleId = _user.UserRoleId,
+                Password = _password,
+                ConfirmPassword = _password
+            };
+
+            var createResult = await UserService.CreateUserAsync(createModel);
+
+            if (createResult is not null)
+            {
+                if (createResult.Success)
+                {
+                    MudDialog.Close(DialogResult.Ok(createModel));
+                    Snackbar.Add("User berhasil dibuat.", Severity.Success);
+                }
+                else
+                {
+                    Snackbar.Add(createResult.Message ?? "Gagal membuat user.", Severity.Error);
+                    return;
+                }
+            }
+            else
+            {
+                Snackbar.Add("Tidak ada respons dari server.", Severity.Error);
+                return;
+            }
+        }
+    }
+    catch (ArgumentException ex)
+    {
+        Snackbar.Add(ex.Message, Severity.Error);
+    }
+    catch (Exception ex)
+    {
+        Snackbar.Add($"Terjadi kesalahan: {ex.Message}", Severity.Error);
+    }
+}
+
+
+    private void Cancel() => MudDialog.Cancel();
+}

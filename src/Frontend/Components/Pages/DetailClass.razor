@@ -1,0 +1,243 @@
+﻿@page "/detail-class/{courseId:int}"
+
+@using Frontend.Models
+@using Frontend.Services
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
+@inject CourseSecureService CourseService
+@inject ICourseService PublicCourseService
+@using Frontend.Services.Interface
+
+<Header />
+
+<MudPaper Height="auto" Width="100%">
+    <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pa-0 px-18 my-8 mx-auto">
+
+        @if (_course != null)
+        {
+            <MudStack Row="true" AlignItems="AlignItems.Stretch" Spacing="6" Class="h-full detail-stack mb-8">
+                <img src="@_course.ImageUrl" alt="@_course.CourseName" class="gambar-produk"
+                    style="width:400px; height:266px; object-fit:cover;" />
+
+                <MudStack Spacing="2" Class="ml-2 h-full d-flex flex-column flex-grow-1">
+                    <MudText Typo="Typo.subtitle2" Class="mud-text-asal">@_course.CategoryName</MudText>
+                    <MudText Typo="Typo.h4" Class="title-class">@_course.CourseName</MudText>
+                    <MudText Typo="Typo.h4" Class="title-class">@($"IDR {_course.CoursePrice:N0}")</MudText>
+
+                    <MudSelect T="ScheduleModel" @bind-Value="_selectedScheduleModel" Variant="Variant.Outlined"
+                        Class="mt-4 custom-select" Style="width:300px; height:40px;" Placeholder="Select Schedule">
+
+                        @if (_schedules != null && _schedules.Any())
+                        {
+                            @foreach (var s in _schedules)
+                            {
+                                <MudSelectItem T="ScheduleModel" Value="@s">
+                                    @s.ScheduleDate.ToString("dddd, dd MMMM yyyy", new System.Globalization.CultureInfo("en-US"))
+                                </MudSelectItem>
+                            }
+                        }
+                        else
+                        {
+                            <MudSelectItem T="ScheduleModel" Disabled>No schedules available</MudSelectItem>
+                        }
+
+                    </MudSelect>
+
+
+                    <div class="mt-auto btn-detail-class">
+                        <MudStack Row="true" Spacing="4">
+                            <MudButton OnClick="AddToCartAsync" Variant="Variant.Text"
+                                Class="mud-button-secondary btn-add-cart">
+                                Add to Cart
+                            </MudButton>
+                            <MudButton OnClick="BuyNowAsync" Variant="Variant.Filled" Class="mud-button-primary btn-buy">
+                                Buy Now
+                            </MudButton>
+                        </MudStack>
+                    </div>
+                </MudStack>
+            </MudStack>
+
+            <MudText Typo="Typo.h4" Class="mt-8 title-class" Style="margin-left:10px !important;">Description</MudText>
+            <MudText Typo="Typo.body1" Class="mt-6" Style="margin-left:10px !important;">@_course.Description</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body1" Class="mt-6">Loading course details...</MudText>
+        }
+    </MudContainer>
+</MudPaper>
+
+<hr />
+
+<!-- Related Courses -->
+<div style="width: 100%; margin-bottom: 100px;">
+    <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pa-0 px-18 my-6 mx-auto">
+        <h1 class="mb-16" style="text-align: center; font-size: 32px">
+            Another menu in this class
+        </h1>
+
+        <MudGrid Justify="Justify.FlexStart" Spacing="10">
+            @foreach (var item in _relatedCourses)
+            {
+                <MudItem lg="4" sm="6" xs="12">
+                    <MudCard Elevation="2" Class="card-item" Style="margin: 0 auto; cursor:pointer;"
+                        @onclick="() => GoToDetail(item.Id)">
+                        <MudCardMedia Image="@item.ImageUrl" Height="233" Class="mb-4" />
+                        <MudCardContent>
+                            <MudText Typo="Typo.h5" Class="mud-text-asal">@item.CategoryName</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@item.CourseName</MudText>
+                            <MudText Typo="Typo.h5" Class="mud-text-price">@($"IDR {item.CoursePrice:N0}")</MudText>
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+            }
+        </MudGrid>
+    </MudContainer>
+</div>
+
+<Footer />
+
+@code {
+    [Parameter] public int courseId { get; set; }
+
+    private CourseModel? _course;
+    private List<CourseModel> _relatedCourses = new();
+    private List<ScheduleModel> _schedules = new();
+    private ScheduleModel? _selectedScheduleModel;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _course = null;
+        _schedules.Clear();
+        _selectedScheduleModel = null;
+        _relatedCourses.Clear();
+
+        await LoadCourseDetailAsync();
+    }
+
+    private async Task LoadCourseDetailAsync()
+    {
+        try
+        {
+            _course = await PublicCourseService.GetCourseByIdAsync(courseId);
+            if (_course == null || !_course.IsActivated)
+            {
+                Snackbar.Add("This course is not available or inactive.", Severity.Warning);
+                Navigation.NavigateTo("/");
+                return;
+            }
+
+            _schedules = _course.Schedules ?? new List<ScheduleModel>();
+
+            var relatedResponse = await PublicCourseService.GetCoursesAsync(pageSize: 100);
+            if (relatedResponse?.Data != null)
+            {
+                _relatedCourses = relatedResponse.Data
+                    .Where(c => c.IsActivated && c.CategoryId == _course.CategoryId && c.Id != _course.Id)
+                    .ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading course: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task AddToCartAsync()
+    {
+        if (_selectedScheduleModel == null)
+        {
+            Snackbar.Add("Please select a schedule first.", Severity.Warning);
+            return;
+        }
+
+        var dto = new
+        {
+            CourseId = _course?.Id,
+            ScheduleId = _selectedScheduleModel.ScheduleId
+        };
+
+        try
+        {
+            var response = await CourseService.AddToCartAsync(dto);
+
+            if (response.Success)
+            {
+                Snackbar.Add(response.Message ?? "Added to cart successfully!", Severity.Success);
+                Navigation.NavigateTo("/checkout");
+            }
+            else
+            {
+                Snackbar.Add(response.Message ?? "Failed to add to cart.", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Unexpected error: {ex.Message}", Severity.Error);
+        }
+
+    }
+
+
+    private async Task BuyNowAsync()
+    {
+        if (_selectedScheduleModel == null)
+        {
+            Snackbar.Add("Please select a schedule first.", Severity.Warning);
+            return;
+        }
+
+        // 1️⃣ Tambahkan course ke cart dengan isSelected = true
+        var addToCartDto = new
+        {
+            CourseId = _course?.Id,
+            ScheduleId = _selectedScheduleModel.ScheduleId,
+            IsSelected = true
+        };
+
+        var addToCartSuccess = await CourseService.AddToCartAsync(addToCartDto);
+        if (!addToCartSuccess.Success)
+        {
+            Snackbar.Add(addToCartSuccess.Message, Severity.Error);
+            return;
+        }
+
+        // 2️⃣ Hitung total harga (satu course)
+        var totalPrice = _course?.CoursePrice ?? 0;
+
+        // 3️⃣ Tampilkan dialog payment
+        var parameters = new DialogParameters { { "TotalPrice", totalPrice } };
+        var options = new DialogOptions { CloseButton = false, MaxWidth = MaxWidth.Small, FullWidth = true };
+        var dialog = DialogService.Show<PaymentMethodDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result.Canceled || result.Data is not PaymentMethodDialog.PaymentMethod method)
+            return;
+
+        // 4️⃣ Checkout langsung
+        var checkoutDto = new
+        {
+            PaymentId = method.Id
+        };
+
+        var checkoutSuccess = await CourseService.CheckoutAsync(checkoutDto);
+
+        if (checkoutSuccess)
+        {
+            Snackbar.Add("Pembayaran berhasil!", Severity.Success);
+            Navigation.NavigateTo("/success-purchase");
+        }
+        else
+        {
+            Snackbar.Add("Pembayaran gagal, silakan coba lagi.", Severity.Error);
+        }
+    }
+
+
+    private void GoToDetail(int id)
+    {
+        Navigation.NavigateTo($"/detail-class/{id}");
+    }
+}

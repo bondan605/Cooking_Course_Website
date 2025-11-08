@@ -1,0 +1,44 @@
+@inherits LayoutComponentBase
+@using Frontend.Services
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject AuthenticationStateService AuthState
+
+<MudThemeProvider Theme="_theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudMainContent Class="pt-16 pa-4">
+        @Body
+    </MudMainContent>
+</MudLayout>
+
+
+@code {
+    private MudTheme _theme = new MudTheme()
+    {
+        PaletteLight = new PaletteLight()
+        {
+            // Primary = Colors.Blue.Default,
+            // Secondary = Colors.Green.Accent4
+        }
+    };
+    private bool hasInitialized = false;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !hasInitialized)
+        {
+            var token = await JS.InvokeAsync<string>("localStorage.getItem", "accessToken");
+            Http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            if (!string.IsNullOrEmpty(token))
+            {
+                await InvokeAsync(() => AuthState.IsUserLoggedIn = true);
+            }
+
+            hasInitialized = true;
+        }
+    }
+
+}

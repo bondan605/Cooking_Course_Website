@@ -1,0 +1,239 @@
+﻿@page "/transaction/{InvoiceId:int}"
+@layout AdminLayout
+@using Frontend.Models
+@using Frontend.Services.Interface
+@inject IUserService UserService
+@inject ITransactionService TransactionService
+@inject NavigationManager NavManager
+
+<style>
+    * {
+        font-family: "Montserrat", sans-serif !important;
+    }
+
+    .table-outline {
+        border: 2px solid #81C784;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .table-header {
+        color: white !important;
+        background-color: #81C784 !important;
+        text-align: center !important;
+    }
+</style>
+
+<MudPaper Class="pa-6" Style="background-color: white;">
+    <MudText Typo="Typo.h5" Class="mb-4">
+        <MudIcon Icon="@Icons.Material.Filled.Receipt" Class="mr-2" />
+        Detail Transaksi: <b>@($"INV{InvoiceId:D3}")</b>
+    </MudText>
+
+    <MudDivider Class="my-4" />
+
+    @if (_isLoading)
+    {
+        <div class="d-flex justify-center pa-6">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+        </div>
+    }
+    else if (_transaction is null)
+    {
+        <MudAlert Severity="Severity.Error">
+            Transaksi dengan Invoice <b>@($"INV{InvoiceId:D3}")</b> tidak ditemukan.
+        </MudAlert>
+        <MudButton Variant="Variant.Text" Style="background-color: #81C784; color: white !important;"
+                   Color="Color.Default" Class="mt-6" OnClick="GoBack">
+            <MudIcon Icon="@Icons.Material.Filled.ArrowBack" Class="mr-1" /> Dashboard
+        </MudButton>
+    }
+    else
+    {
+        <MudGrid Spacing="4">
+            <!-- Informasi Pelanggan -->
+            <MudItem xs="12" md="6">
+                <MudCard Elevation="2" Class="pa-4 rounded-lg">
+                    <MudText Typo="Typo.subtitle1" GutterBottom="true"
+                             Style="color: #81C784; font-weight: bold;">INFORMASI PELANGGAN</MudText>
+                    <MudList T="object" DisablePadding="true">
+                        <MudListItem Icon="@Icons.Material.Filled.Email" IconColor="Color.Success">
+                            <div class="d-flex justify-space-between w-100">
+                                <MudText Class="font-weight-medium">Email:</MudText>
+                                <MudText>@(_users.FirstOrDefault(u => u.Id == _transaction.UserId)?.Email)</MudText>
+                            </div>
+                        </MudListItem>
+                        <MudListItem Icon="@Icons.Material.Filled.CalendarMonth" IconColor="Color.Success">
+                            <div class="d-flex justify-space-between w-100">
+                                <MudText class="font-weight-medium">Tanggal Transaksi:</MudText>
+                                <MudText>@_transaction.InvoiceDate.ToString("dd MMMM yyyy (HH:mm)")</MudText>
+                            </div>
+                        </MudListItem>
+                    </MudList>
+                </MudCard>
+            </MudItem>
+
+            <!-- Ringkasan Pembayaran -->
+            <MudItem xs="12" md="6">
+                <MudCard Elevation="2" Class="pa-4 rounded-lg">
+                    <MudText Typo="Typo.subtitle1" GutterBottom="true"
+                             Style="color: #81C784; font-weight: bold;">RINGKASAN PEMBAYARAN</MudText>
+                    <MudList T="object" DisablePadding="true">
+                        <MudListItem>
+                            <div class="d-flex justify-space-between w-100">
+                                <MudText>Total Kursus:</MudText>
+                                <MudText><b>@_transaction.ItemCount</b></MudText>
+                            </div>
+                        </MudListItem>
+                        <MudListItem>
+                            <div class="d-flex justify-space-between w-100">
+                                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Harga Total:</MudText>
+                                <MudText Color="Color.Success" Typo="Typo.h6" Class="font-weight-bold">
+                                    @($"IDR {_transaction.TotalPaid:n0}")
+                                </MudText>
+                            </div>
+                        </MudListItem>
+                    </MudList>
+                </MudCard>
+            </MudItem>
+
+            <!-- Detail Kursus dengan Pagination -->
+            <MudItem xs="12" Class="mt-6">
+                <MudText Typo="Typo.h6" Class="mb-3"
+                         Style="color: #81C784; font-weight: bold;">Detail Kursus yang Dibeli</MudText>
+
+                <MudTable Items="PagedItems" T="CourseModel" Dense="true"
+                          Hover="true" Bordered="true" Striped="true" Class="table-outline"
+                          RowsPerPage="int.MaxValue">
+                    <HeaderContent>
+                        <MudTh Class="table-header">Nama Kursus</MudTh>
+                        <MudTh Class="table-header">Tanggal</MudTh>
+                        <MudTh Align="Align.Right" Class="table-header">Harga</MudTh>
+                        @* <MudTh Align="Align.Right" Class="table-header">Subtotal</MudTh> *@
+                    </HeaderContent>
+
+                    <RowTemplate>
+                        <MudTd DataLabel="Nama Kursus">@context.CourseName</MudTd>
+                        <MudTd DataLabel="Tanggal">@_transaction.InvoiceDate.ToString("dd MMMM yyyy (HH:mm)")</MudTd>
+                        <MudTd DataLabel="Harga" Align="Align.Right">
+                            @($"IDR {context.CoursePrice:n0}")
+                        </MudTd>
+                        @* <MudTd DataLabel="Subtotal" Align="Align.Right">
+                            @($"IDR {(context.CoursePrice * context.Quantity):n0}")
+                        </MudTd> *@
+                    </RowTemplate>
+
+                    <FooterContent>
+                        <MudTr>
+                            <MudTh Colspan="3" Style="text-align: right; font-weight: bold;">Total Pembayaran:</MudTh>
+                            <MudTh Align="Align.Right">
+                                <MudText Typo="Typo.subtitle1" Color="Color.Success" Class="font-weight-bold">
+                                    @($"IDR {_transaction.TotalPaid:n0}")
+                                </MudText>
+                            </MudTh>
+                        </MudTr>
+                    </FooterContent>
+
+                    <!-- Pagination -->
+                    <PagerContent>
+                        <MudGrid Class="mt-4 pa-4" Justify="Justify.FlexEnd" AlignItems="AlignItems.Center">
+                            <MudItem>
+                                <MudText Typo="Typo.body2">
+                                    Showing @((_pageNumber - 1) * _pageSize + 1)
+                                    to @Math.Min(_pageNumber * _pageSize, _transaction.Items.Count)
+                                    of @_transaction.Items.Count items
+                                </MudText>
+                            </MudItem>
+                            <MudItem>
+                                <MudPagination Color="Color.Success"
+                                            Size="Size.Small"
+                                            Count="TotalPages"
+                                            Selected="_pageNumber"
+                                            SelectedChanged="OnPageChanged"
+                                            ShowPageButtons="false"
+                                            ShowFirstButton="true"
+                                            ShowLastButton="true" />
+                            </MudItem>
+                            <MudItem>
+                                <MudSelect @bind-Value="_pageSize"
+                                        Variant="Variant.Outlined"
+                                        Margin="Margin.Dense"
+                                        AnchorOrigin="Origin.BottomCenter"
+                                        TransformOrigin="Origin.TopCenter"
+                                        Style="min-width: 80px;">
+                                    <MudSelectItem Value="5">5</MudSelectItem>
+                                    <MudSelectItem Value="10">10</MudSelectItem>
+                                    <MudSelectItem Value="20">20</MudSelectItem>
+                                    <MudSelectItem Value="50">50</MudSelectItem>
+                                    <MudSelectItem Value="@_transaction.Items.Count">All (@_transaction.Items.Count)</MudSelectItem>
+                                </MudSelect>
+                            </MudItem>
+                        </MudGrid>
+                    </PagerContent>
+                </MudTable>
+            </MudItem>
+        </MudGrid>
+
+        <MudButton Variant="Variant.Text" Style="background-color: #81C784; color: white !important;"
+                   Class="mt-6" OnClick="GoBack">
+            <MudIcon Icon="@Icons.Material.Filled.ArrowBack" Class="mr-1" /> Dashboard
+        </MudButton>
+    }
+</MudPaper>
+
+@code {
+    [Parameter] public int InvoiceId { get; set; }
+
+    private TransactionModel? _transaction;
+    private List<UserModel> _users = new();
+    private bool _isLoading = true;
+
+    // Pagination untuk detail kursus
+    private int _pageNumber = 1;
+    private int _pageSize = 5;
+    private int TotalPages => _transaction is null || !_transaction.Items.Any()
+        ? 1
+        : (int)Math.Ceiling((double)_transaction.Items.Count / _pageSize);
+
+    private IEnumerable<CourseModel> PagedItems =>
+        _transaction?.Items.Skip((_pageNumber - 1) * _pageSize).Take(_pageSize) ?? Enumerable.Empty<CourseModel>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _isLoading = true;
+
+            // ⿡ Ambil semua user
+            var userResponse = await UserService.GetAllUsersAsync(pageNumber: 1, pageSize: int.MaxValue);
+            _users = userResponse.Data?.ToList() ?? new List<UserModel>();
+
+            // ⿢ Ambil semua invoice (supaya tahu userId dan username)
+            var allInvoices = await TransactionService.GetAllAsync();
+
+            // ⿣ Ambil detail invoice
+            _transaction = await TransactionService.GetDetailAsync(InvoiceId);
+
+            // ⿤ Inject data user dari invoice utama
+            var invoiceHeader = allInvoices.FirstOrDefault(i => i.InvoiceId == InvoiceId);
+            if (_transaction != null && invoiceHeader != null)
+            {
+                _transaction.UserId = invoiceHeader.UserId;
+                _transaction.Username = invoiceHeader.Username;
+                _transaction.Email = invoiceHeader.Email; // kalau nanti model ada email
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading transaction: {ex.Message}");
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+
+    private void OnPageChanged(int newPage) => _pageNumber = newPage;
+    private void GoBack() => NavManager.NavigateTo("/dashboard");
+}

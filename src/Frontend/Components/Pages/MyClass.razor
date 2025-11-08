@@ -1,0 +1,131 @@
+@page "/my-class"
+@inject CourseSecureService CourseSecureService
+@using Frontend.Models
+@using Frontend.Services
+
+<Header />
+
+<MudContainer Class="px-18 py-10 myclass-container">
+    @if (FoodItems == null)
+    {
+        <MudText Typo="Typo.h6">Loading...</MudText>
+    }
+    else if (!FoodItems.Any())
+    {
+        <MudText Typo="Typo.h6">You don't have any classes yet.</MudText>
+    }
+    else
+    {
+        @foreach (var item in FoodItems)
+        {
+            <MudPaper Class="class-item d-flex align-center my-6">
+                <MudImage Src="@item.ImageUrl" Class="class-image mr-6" />
+                <div Class="d-flex flex-column gap-1 class-info">
+                    <p class="class-category">@item.CategoryName</p>
+                    <h4 class="class-title">@item.CourseName</h4>
+                    <h4 class="class-schedule">
+                        Schedule: @item.ScheduleDate.ToString("dddd, dd MMMM yyyy", new
+                                        System.Globalization.CultureInfo("en-US"))
+            </h4>
+        </div>
+    </MudPaper>
+    <MudDivider />
+        }
+    }
+</MudContainer>
+
+<Footer />
+
+<style>
+    .myclass-container {
+        padding-bottom: 80px;
+    }
+
+    /* Gaya dasar (desktop) */
+    .class-item {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        border-radius: 12px;
+        padding: 8px;
+    }
+
+    .class-image {
+        width: 200px !important;
+        border-radius: 8px;
+        object-fit: cover;
+    }
+
+    .class-category {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 400;
+        font-size: 16px;
+        color: #828282;
+        margin: 0;
+    }
+
+    .class-title {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 600;
+        font-size: 24px;
+        font-weight: 600;
+        color: #333;
+        margin: 0;
+    }
+
+    .class-schedule {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 500;
+        font-size: 20px;
+        color: #FABC1D;
+        margin: 0;
+    }
+
+    /* ✅ Tampilan Mobile */
+    @@media (max-width: 600px) {
+        .class-item {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 10px;
+            padding: 12px;
+        }
+
+        .class-image {
+            width: 100% !important;
+            height: auto !important;
+        }
+
+        .class-info {
+            width: 100%;
+        }
+
+        .class-category {
+            font-size: 14px;
+        }
+
+        .class-title {
+            font-size: 16px;
+        }
+
+        .class-schedule {
+            font-size: 15px;
+        }
+
+        .myclass-container {
+            padding: 12px !important;
+        }
+    }
+</style>
+
+@code {
+    private List<MyClassItem> FoodItems;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            FoodItems = await CourseSecureService.GetMyClassesAsync();
+            StateHasChanged();
+        }
+    }
+}

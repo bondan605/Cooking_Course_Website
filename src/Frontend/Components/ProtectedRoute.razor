@@ -1,0 +1,112 @@
+﻿@using Frontend.Services
+@inject NavigationManager Navigation
+@inject ITokenService TokenService
+@inject AuthenticationStateService AuthState
+
+<style>
+    *{
+        font-family: "Montserrat", sans-serif !important;
+    }
+</style>
+
+@if (!isInitialized)
+{
+    <!-- Tampilkan loading saat inisialisasi -->
+    <div style="text-align: center; padding: 40px;">
+        <MudProgressCircular Indeterminate="true" Color="Color.Success" Size="Size.Large" />
+        <p style="margin-top: 20px;">Memverifikasi akses...</p>
+    </div>
+}
+else if (isAuthorized)
+{
+    @ChildContent
+}
+else
+{
+    <!-- Tampilkan pesan unauthorized dengan delay sebelum redirect -->
+    @* <div style="text-align: center; padding: 40px;">
+        
+    </div> *@
+    <MudPaper Height="400px" Width="100%">
+        <MudContainer Fixed="true" MaxWidth="MaxWidth.ExtraLarge" Class="d-flex align-center justify-center" Style="min-height: 100vh;">
+            <MudPaper Height="400px" Width="100%" Square="true" Class="pa-8 pa-sm-8 d-flex flex-column justify-center" Style="max-width: 600px; width: 90%; height:auto">
+                <MudText Typo="Typo.h1" Color="Color.Error">403</MudText>
+                <MudText Typo="Typo.h3">Maaf! Akses ditolak :(</MudText>
+                <MudText Typo="Typo.body1" Class="mt-8">Kamu tidak memiliki izin untuk mengakses untuk halaman ini. </MudText>
+                <MudText Typo="Typo.body1" Class="mt-4">Silahkan kembali ke halaman awal dengan menekan tombol di bawah ini.</MudText>
+                <MudButton Variant="Variant.Filled" 
+                           StartIcon="@Icons.Material.Filled.Home" 
+                           Color="Color.Warning" 
+                           Class="mt-10"
+                           OnClick="@(() => Navigation.NavigateTo("/") )">
+                 Home
+                </MudButton>
+            </MudPaper>
+        </MudContainer>
+    </MudPaper>
+}
+
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public string? RequiredRole { get; set; }
+
+    private bool isInitialized = false;
+    private bool isAuthorized = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await CheckAuthorization();
+            isInitialized = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task CheckAuthorization()
+    {
+        var token = await TokenService.GetAccessTokenAsync();
+        var role = await TokenService.GetUserRoleAsync();
+
+        Console.WriteLine($"Access Token Protected: {token}");  
+        Console.WriteLine($"[ProtectedRoute] Role: {role}");
+        Console.WriteLine($"[ProtectedRoute] Required Role: {RequiredRole}");
+
+        // tidak ada token, redirect ke login
+        if (string.IsNullOrEmpty(token))
+        {
+            Console.WriteLine($"[ProtectedRoute] ❌ Token kosong, redirect ke login");
+            Navigation.NavigateTo("/login", forceLoad: true);
+            return;
+        }
+
+        // Jika tidak ada required role, user authorized
+        if (string.IsNullOrEmpty(RequiredRole))
+        {
+            Console.WriteLine($"[ProtectedRoute] ✅ Tidak ada required role, authorized");
+            isAuthorized = true;
+            return;
+        }
+
+        // Cek apakah role cocok
+        if (role == RequiredRole)
+        {
+            Console.WriteLine($"[ProtectedRoute] ✅ Role cocok ({role}), authorized");
+            isAuthorized = true;
+        }
+        else
+        {
+            Console.WriteLine($"[ProtectedRoute] ❌ Role tidak cocok (User: {role}, Required: {RequiredRole}), unauthorized");
+            // Tampilkan pesan 3 detik kemudian redirect
+            isAuthorized = false;
+            // _ = Task.Delay(3000).ContinueWith(_ =>
+            // {
+            //     Navigation.NavigateTo("/", forceLoad: true);
+            // });
+        }
+    }
+}

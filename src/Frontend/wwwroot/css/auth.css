@@ -1,0 +1,244 @@
+
+/* ===================== BUTTONS ===================== */
+.btn {
+  width: 175px;
+  background: #fff;
+  color: #5b4947;
+  border: 1.5px solid #5b4947;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 15px;
+  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border 0.2s;
+}
+.btn:hover,
+.btn:focus {
+  background: #5b4947;
+  color: #fff;
+}
+
+.btn-login {
+  width: 140px;
+  height: 38px;
+  background: #fabc1d;
+  color: #5b4947;
+  border: 1px solid rgba(0,0,0,0.15);
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 15px;
+  padding: 10px;
+  transition: background 0.2s, color 0.2s;
+}
+.btn-login:hover,
+.btn-login:focus {
+  background: #ffd966;
+  color: #3d2e2c;
+}
+
+.btn-primary {
+  width: 175px;
+  background: #fabc1d;
+  color: #5b4947;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 16px;
+  padding: 10px 20px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+}
+.btn-primary:hover,
+.btn-primary:focus {
+  background: #ffd966;
+  color: #3d2e2c;
+}
+
+/* ===================== INPUT & ERROR ===================== */
+/* Border hitam hanya saat input aktif */
+.mud-input-gray8 input:focus {
+  border-color: #000000 !important;
+}
+/* Input tetap warna normal, placeholder selalu abu, error message merah */
+.mud-input-error input,
+.mud-input-error input:focus {
+  color: #4f4f4f !important;
+}
+
+/* Paksa semua placeholder MudTextField untuk selalu berwarna abu-abu, terlepas dari status kesalahan */
+.mud-input-error input::placeholder,
+.mud-input-error input::-webkit-input-placeholder,
+.mud-input-error input::-moz-placeholder,
+.mud-input-error input:-ms-input-placeholder,
+.mud-input-error input::-ms-input-placeholder {
+  color: #bdbdbd !important;
+  opacity: 1 !important;
+}
+
+/* Jadikan hanya pesan kesalahan MudBlazor berwarna merah, menggunakan kelas yang tepat dari DOM */
+.mud-input-error {
+  color: #d32f2f !important;
+}
+/* Paksa hanya pesan kesalahan MudBlazor menjadi merah, bukan input atau placeholder */
+.mud-input-error-message, .mud-form-error, .mud-input-error-text {
+  color: #d32f2f !important;
+}
+/* Jadikan pesan kesalahan validasi MudBlazor berwarna merah */
+.mud-form-error, .mud-input-error-message {
+  color: #d32f2f !important;
+  font-size: 14px !important;
+  margin-top: 2px;
+}
+/* Kelas khusus untuk MudTextField: radius batas 8px dan batas abu-abu */
+.mud-input-gray8 .mud-input-root,
+.mud-input-gray8 input,
+.mud-input-gray8 .mud-input-slot,
+.mud-input-gray8 .mud-input-outlined,
+.mud-input-gray8 .mud-input-outlined .mud-input-outline {
+  border-radius: 8px !important;
+  background: #fff !important;
+  border: 1.5px solid #bdbdbd !important;
+}
+.mud-input-gray8 input {
+  height: 38px !important;
+  line-height: 38px !important;
+  padding: 0 16px !important;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+.mud-input-gray8 .mud-input-label {
+  display: none !important;
+}
+/* ===================== GLOBAL FONT ===================== */
+body {
+    font-family: "Montserrat", sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+/* ===================== HEADER ===================== */
+.mud-grid[style*="86px"] {
+    height: 86px;
+    padding: 8px 50px;
+    background: #fff;
+}
+
+/* ===================== LOGO ===================== */
+.mud-image {
+    width: 100px !important;
+    height: auto !important;
+}
+
+/* ===================== MUD BUTTON (OVERRIDE) ===================== */
+.mud-button {
+  width: 175px;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  font-size: 16px !important;
+}
+
+
+/* ===================== CARD (MudPaper) ===================== */
+.container{
+  max-width: 616px;
+  width: 100%;
+  margin: 40px auto;
+  padding: 0 16px;
+}
+
+/* ===================== TYPOGRAPHY ===================== */
+.mud-typography-h2 {
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    color: #5b4947 !important;
+    margin-bottom: 8px !important;
+}
+
+.mud-typography-body1 {
+    font-size: 16px !important;
+    color: #4f4f4f !important;
+    margin-bottom: 24px !important;
+}
+
+.mud-typography-body2 {
+    font-size: 15px !important;
+}
+
+/* ===================== MudBlazor <MudTextField> ===================== */
+.input {
+  width: 100%;
+  height: 34px;
+  border-radius: 4px;
+  padding: 8px;
+  border: 1px solid #cfd6e5;
+  font-size: 15px;
+}
+
+.input::placeholder {
+  color: #9aa4b2;
+  font-size: 15px;
+}
+
+.mud-input-root input {
+  width: 100%;
+  height: 34px;
+  border-radius: 4px;
+  padding: 8px;
+  border: 1px solid #cfd6e5;
+  font-size: 15px;
+}
+
+.mud-input-root input::placeholder {
+  color: #9aa4b2;
+  font-size: 15px;
+}
+
+
+/* ===================== LINKS ===================== */
+.mud-typography-body2 .mud-link {
+    color: #007bff !important;
+    text-decoration: none !important;
+}
+
+/* ===================== SUBMIT BUTTONS (Login & Register) ===================== */
+.mud-form .mud-button-filled.mud-warning {
+    width: 140px !important;
+    height: 38px !important;
+    border-radius: 8px !important;
+    font-weight: 500 !important;
+    font-size: 15px !important;
+    background: #fabc1d !important;
+    color: #5b4947 !important;
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+}
+
+.forgot {
+  color: #790b0a;
+  font-size: 16px;
+  margin-top: 4px;
+}
+
+.btn-login{
+    background: #fabc1d;
+}
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 540px) {
+    .mud-grid[style*="86px"] {
+        padding: 8px 12px !important;
+    }
+
+    .mud-button {
+        width: auto !important;
+        padding: 6px 12px !important;
+        font-size: 14px !important;
+    }
+}

@@ -1,0 +1,129 @@
+﻿@page "/list-class/{categoryId:int}"
+
+@using Frontend.Models
+@using Frontend.Services.Interface
+@inject ICourseService CourseService
+@inject ICategoryService CategoryService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<Header />
+
+<!-- Banner -->
+<div class="baner"
+    style="background: url('/images/banner-class.svg') center / cover no-repeat; height: 294px; margin-top: 20px;">
+</div>
+
+@if (_isLoading)
+{
+    <MudProgressCircular Color="Color.Primary" Indeterminate="true" Class="mt-10 mx-auto" />
+}
+else if (_category != null)
+{
+    <div class="asian" style="padding: 16px 8px; margin: 50px 70px; text-align: justify;">
+        <h3 class="mb-4">@_category.CategoryName</h3>
+
+        <p>@_category.Description</p>
+    </div>
+
+    <hr />
+
+    <div class="asian" style="margin: 25px 70px; text-align: justify;">
+        <h1 class="mb-16 font-asia" style="text-align: center;">
+            Another menu in this class
+        </h1>
+
+        @if (_courses != null && _courses.Any())
+        {
+            <div class="card-class-container">
+                <MudGrid Justify="Justify.Center" Spacing="10" Style="align-items: center; max-width: 1200px;">
+                    @foreach (var item in _courses)
+                    {
+                        <MudItem lg="4" sm="6" xs="12" Class="course-item">
+                            <MudCard Elevation="2" Class="card-item cursor-pointer hover:shadow-lg transition-all"
+                                     @onclick="@(() => NavigateToDetail(item.Id))">
+                                <MudCardMedia Image="@item.ImageUrl" Height="233" Class="mb-4" />
+                                <MudCardContent>
+                                    <MudText Typo="Typo.h5" Class="mud-text-asal">@_category.CategoryName</MudText>
+                                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@item.CourseName</MudText>
+                                    <MudText Typo="Typo.h5" Class="mud-text-price">@($"IDR {item.CoursePrice:N0}")</MudText>
+                                </MudCardContent>
+                            </MudCard>
+                        </MudItem>
+                    }
+                </MudGrid>
+            </div>
+        }
+        else
+        {
+            <MudText Typo="Typo.h6" Color="Color.Error" Class="mt-10 mx-auto">
+                No classes available for this category.
+            </MudText>
+        }
+    </div>
+}
+else
+{
+    <MudText Typo="Typo.h6" Color="Color.Error" Class="mt-10 mx-auto">
+        Category not found.
+    </MudText>
+}
+
+<Footer />
+
+@code {
+    [Parameter] public int categoryId { get; set; }
+
+    private CategoryModel? _category;
+    private List<CourseModel> _courses = new();
+    private bool _isLoading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            _isLoading = true;
+
+            // Ambil kategori
+            _category = await CategoryService.GetCategoryByIdAsync(categoryId);
+
+            // 🔹 Pastikan kategori aktif
+            if (_category == null || !_category.IsActivated)
+            {
+                Snackbar.Add("This category is not available or inactive.", Severity.Warning);
+                Navigation.NavigateTo("/");
+                return;
+            }
+
+            // Ambil course di kategori tersebut
+            _courses = await CourseService.GetCoursesByCategoryAsync(categoryId);
+
+            // 🔹 Filter hanya course aktif
+            _courses = _courses
+                .Where(c => c.IsActivated)
+                .ToList();
+
+            // Jika tidak ada course aktif
+            if (!_courses.Any())
+                Snackbar.Add("No active courses found in this category.", Severity.Info);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading data: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void NavigateToDetail(int courseId)
+    {
+        Navigation.NavigateTo($"/detail-class/{courseId}");
+    }
+}

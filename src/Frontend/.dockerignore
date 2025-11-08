@@ -1,0 +1,13 @@
+# File dan folder yang tidak perlu ikut disalin
+bin/
+obj/
+.git/
+.env
+appsettings.Development.json
+appsettings.json
+*.user
+*.suo
+*.log
+*.md
+Dockerfile*
+Frontend.sln

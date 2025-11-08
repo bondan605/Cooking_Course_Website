@@ -1,0 +1,328 @@
+﻿@page "/categories"
+@layout AdminLayout
+@using Frontend.Models
+@using Frontend.Services
+@using Frontend.Services.Interface
+@inject IDialogService DialogService
+@inject ICategoryService CategoryService
+@inject ISnackbar Snackbar
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment WebHostEnvironment
+@inject ITokenService TokenService
+@inject AuthenticationStateService AuthState
+
+
+<style>
+    .table-outline {
+        border: 2px solid #81C784;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .table-header {
+        color: white !important;
+        background-color: #81C784 !important;
+        text-align: center !important;
+    }
+
+    .table-data {
+        overflow-wrap: break-word;
+        white-space: normal;
+    }
+
+    * {
+        font-family: "Montserrat", sans-serif;
+    }
+</style>
+<ProtectedRoute RequiredRole="ADMIN">
+<MudPaper Class="pa-4" Style="background-color: white;">
+    <MudText Typo="Typo.h5" Class="mb-4">Category Management</MudText>
+
+    <MudButton Variant="Variant.Filled"
+               Style="background-color: #4CAF50; color: white; min-width:250px;"
+               StartIcon="@Icons.Material.Filled.Add"
+               Class="mb-4"
+               OnClick="AddCategory">
+        Add Category
+    </MudButton>
+
+    @if (_isLoading)
+    {
+        @* <MudProgressCircular Indeterminate="true" Color="Color.Success" Size="Size.Large" Class="my-4" /> *@
+        <div class="d-flex justify-center py-6">
+            <MudProgressCircular Indeterminate="true" Color="Color.Success" Size="Size.Large" />
+        </div>
+    }
+    else if (_categories == null || !_categories.Any())
+    {
+        <MudAlert Severity="Severity.Info" Class="my-4">
+            No Category found. Click "Add Category" to create one.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="_categories" Hover="true" Bordered="true" Striped="true" Dense="true" Class="table-outline"
+                  RowsPerPage="int.MaxValue">
+            <HeaderContent>
+                <MudTh Style="color: white; background-color: #81C784; text-align: left;">ID</MudTh>
+                <MudTh Style="color: white; background-color: #81C784; text-align: center;">Name</MudTh>
+                <MudTh Style="color: white; background-color: #81C784; text-align: center;">Description</MudTh>
+                <MudTh Style="color: white; background-color: #81C784; text-align: center;">Status</MudTh>
+                <MudTh Style="color: white; background-color: #81C784; text-align: center;">Image</MudTh>
+                <MudTh Style="color: white; background-color: #81C784; text-align: center;">Action</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd DataLabel="ID">@context.CategoryId</MudTd>
+                <MudTd DataLabel="Name">@context.CategoryName</MudTd>
+                    <MudTd DataLabel="Description" Style="padding:0; width:250px;">
+                        <div style="display:block; max-width:250px; max-height: 70px; overflow:auto; white-space:normal; word-break:break-word; padding:8px;">
+                            @context.Description
+                        </div>
+                    </MudTd>
+                    <MudTd DataLabel="Status" Class="text-center">
+                        @if (context.IsActivated)
+                        {
+                            <MudChip T="string" Color="Color.Success" Size="Size.Medium" Variant="Variant.Filled" Style="display: block; margin: auto; width: fit-content;">Active</MudChip>
+                        }
+                        else
+                        {
+                            <MudChip T="string" Color="Color.Error" Size="Size.Medium" Variant="Variant.Filled" Style="display: block; margin: auto; width: fit-content;">Inactive</MudChip>
+                        }
+                    </MudTd>
+                
+                <MudTd DataLabel="Image" Class="d-flex justify-center align-center" Style="gap:8px;">
+                    <MudImage Src="@context.ImageUrl"
+                              Alt="@context.CategoryName"
+                              Style="width:60px; height:60px; object-fit:cover; border-radius:4px; background-color:white;" />
+                </MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                   Color="Color.Warning"
+                                   OnClick="@(() => EditCategory(context))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   OnClick="@(() => DeleteCategory(context))" />
+                </MudTd>
+            </RowTemplate>
+
+            <PagerContent>
+                <!-- Pagination Controls -->
+                <MudGrid Class="mt-4 pa-4" Justify="Justify.FlexEnd">
+                    <MudItem>
+                        <MudText Typo="Typo.body2">
+                            Showing @((_pageNumber - 1) * _pageSize + 1) to @Math.Min(_pageNumber * _pageSize, _totalRecords)
+                            of @_totalRecords courses
+                        </MudText>
+                    </MudItem>
+                    <MudItem>
+                        <MudPagination Color="Color.Success" Size="Size.Small" Count="_totalPages" Selected="_pageNumber" SelectedChanged="OnPageChanged" ShowPageButtons="false" ShowFirstButton="true" ShowLastButton="true" />
+                    </MudItem>
+                    <MudItem>
+                        <MudSelect @bind-Value="_pageSize"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense">
+                            <MudSelectItem Value="5">5</MudSelectItem>
+                            <MudSelectItem Value="10">10</MudSelectItem>
+                            <MudSelectItem Value="20">20</MudSelectItem>
+                            <MudSelectItem Value="50">50</MudSelectItem>
+                            @if (_totalRecords > 0)
+                            {
+                                <MudSelectItem Value="@_totalRecords">All (@_totalRecords)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            </PagerContent>
+        </MudTable>
+    }
+</MudPaper>
+</ProtectedRoute>
+
+@code {
+    private List<CategoryModel> _categories = new();
+
+
+    private bool _isLoading = true;
+
+    // Pagination
+    private int _pageNumber = 1;
+    private int _totalRecords = 0;
+    private int _totalPages = 0;
+    private int _currentSize = 10;
+
+    private int _pageSize
+    {
+        get => _currentSize;
+        set
+        {
+            if (_currentSize != value)
+            {
+                _currentSize = value;
+                _pageNumber = 1;
+
+
+                InvokeAsync(async () =>
+                {
+                    await LoadCategoriesAsync();
+                });
+            }
+        }
+    }
+
+    private bool hasInitialized = false;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !hasInitialized)
+        {
+            var token = await TokenService.GetAccessTokenAsync();
+            Console.WriteLine($"Access Token Category.razor: {token}");
+            if (!string.IsNullOrEmpty(token))
+            {
+                AuthState.IsUserLoggedIn = true;
+            }
+
+            hasInitialized = true;
+        }
+    }
+
+    // Sorting & Search
+    private string _sortBy = "id";
+    private string _sortDirection = "asc";
+    private string _searchText = string.Empty;
+    private System.Timers.Timer? _searchTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Snackbar.Configuration.VisibleStateDuration = 10000; // 10 detik
+        await LoadCategoriesAsync();
+    }
+
+    private async Task LoadCategoriesAsync()
+    {
+        _isLoading = true;
+        await InvokeAsync(StateHasChanged); 
+
+        try
+        {
+            var response = await CategoryService.GetAllCategoriesAsync(
+                _pageNumber,
+                _pageSize,
+                _sortBy,
+                _sortDirection,
+                string.IsNullOrWhiteSpace(_searchText) ? null : _searchText);
+
+            _categories = response.Data?.ToList() ?? new List<CategoryModel>();
+            _totalRecords = response.TotalRecords;
+            _totalPages = response.TotalPages;
+
+            _isLoading = false;
+
+            await InvokeAsync(StateHasChanged);
+
+
+            if (_categories != null && _categories.Any())
+            {
+                Console.WriteLine($"✅ Loaded {_categories.Count} Category (Page {_pageNumber}/{_totalPages})");
+                // Snackbar.Add($"{_categories.Count} data Category berhasil ditampilkan", Severity.Success);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ Error: {ex.Message}");
+            _isLoading = false;
+            await InvokeAsync(StateHasChanged);
+            // Snackbar.Add($"Gagal menampilkan data.", Severity.Error);
+        }
+    }
+
+
+    private async Task OnPageChanged(int newPage)
+    {
+        _pageNumber = newPage;
+        await LoadCategoriesAsync();
+    }
+
+    private async Task AddCategory()
+    {
+        var parameters = new DialogParameters
+        {
+            ["Category"] = new CategoryModel(),
+            ["IsEditMode"] = false
+        };
+        var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small };
+        var dialog = DialogService.Show<CategoryAdminDialog>("Add Category", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled && result.Data is CategoryModel newCategory)
+        {
+            _categories.Add(newCategory); // ✅ Tambah langsung ke list
+                                          @* Snackbar.Add("Category added successfully.", Severity.Success); *@
+                                          // Tunggu sejenak agar snackbar muncul dulu sebelum render ulang
+            await LoadCategoriesAsync();
+        }
+    }
+
+    private async Task EditCategory(CategoryModel category)
+    {
+        var parameters = new DialogParameters
+        {
+            ["Category"] = category,
+            ["IsEditMode"] = true
+        };
+
+        var dialog = DialogService.Show<CategoryAdminDialog>("Edit Category", parameters);
+        var result = await dialog.Result;
+
+        if (!result.Canceled && result.Data is CategoryModel updatedCategory)
+        {
+            var index = _categories.FindIndex(c => c.CategoryId == updatedCategory.CategoryId);
+            if (index >= 0)
+                _categories[index] = updatedCategory; // ✅ Update langsung
+        }
+    }
+
+    private async Task DeleteCategory(CategoryModel category)
+    {
+        bool? confirm = await DialogService.ShowMessageBox(
+            "Konfirmasi Hapus",
+            $"Apakah Anda yakin ingin menghapus data '{category.CategoryName}'?",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (confirm == true)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(category.ImageUrl))
+                {
+                    var imagePath = Path.Combine(WebHostEnvironment.WebRootPath, category.ImageUrl.Replace("/", "\\"));
+                    if (File.Exists(imagePath))
+                        File.Delete(imagePath);
+                }
+
+                // Hapus course dari database
+                await CategoryService.DeleteCategoryAsync(category.CategoryId);
+
+                // Refresh list categories
+                Snackbar.Add("Berhasil menghapus Data Kategori.", Severity.Success); // Tampilkan notifikasi dulu
+                await LoadCategoriesAsync();
+
+                // Jika setelah hapus data page saat ini kosong dan bukan halaman pertama → pindah ke halaman sebelumnya
+                    if ((_categories == null || !_categories.Any()) && _pageNumber > 1)
+                    {
+                        _pageNumber--;
+                        await LoadCategoriesAsync();
+                    }
+                    // Jika tetap kosong (berarti data sudah habis semua) → pastikan di page pertama
+                    else if ((_categories == null || !_categories.Any()) && _pageNumber <= 1)
+                    {
+                        _pageNumber = 1;
+                        await LoadCategoriesAsync();
+                    }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Gagal menghapus Data Kategori: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+}

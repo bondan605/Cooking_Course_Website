@@ -1,0 +1,340 @@
+﻿@page "/payment-method"
+@layout AdminLayout
+@using Frontend.Models
+@using Frontend.Services
+@using Frontend.Services.Interface
+@inject IDialogService DialogService
+@inject IPaymentMethodService PaymentsMethod
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+@inject ITokenService TokenService
+@inject AuthenticationStateService AuthState
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment WebHostEnvironment
+
+<style>
+    .table-outline {
+        border: 2px solid #81C784 !important;
+        border-radius: 6px !important;
+        overflow: hidden !important;
+    }
+
+    .table-header {
+        color: white !important;
+        background-color: #81C784 !important;
+        text-align: center !important;
+    }
+
+    .table-data {
+        overflow-wrap: break-word !importan;
+        white-space: normal !important;
+    }
+
+    * {
+        font-family: "Montserrat", sans-serif !important;
+    }
+</style>
+<ProtectedRoute RequiredRole="ADMIN">
+<MudPaper Class="pa-4" Style="background-color: white;">
+    <MudText Typo="Typo.h5" Class="mb-4">Payment Method Management</MudText>
+
+    <MudButton Variant="Variant.Filled"
+               Style="background-color: #4CAF50; color: white; min-width:250px;"
+               StartIcon="@Icons.Material.Filled.Add"
+               Class="mb-4"
+               OnClick="AddPaymentMethod">
+        Add Payment
+    </MudButton>
+
+        @if (_isLoading)
+        {
+            @* <MudProgressCircular Indeterminate="true" Color="Color.Success" Size="Size.Large" Class="my-4" /> *@
+            <div class="d-flex justify-center py-6">
+                <MudProgressCircular Indeterminate="true" Color="Color.Success" Size="Size.Large" />
+            </div>
+        }
+        else if (_paymentMethod == null || !_paymentMethod.Any())
+        {
+            <MudAlert Severity="Severity.Info" Class="my-4">
+                No Payment Method found. Click "Add Payment Method" to create one.
+            </MudAlert>
+        }
+        else
+        {
+
+            <MudTable Items="_paymentMethod" Hover="true" Bordered="true" Striped="true" Dense="true" Class="table-outline" RowsPerPage="int.MaxValue">
+                <HeaderContent>
+                    <MudTh Class="table-header" Style="max-width: 50px;">ID</MudTh>
+                    <MudTh Class="table-header">Name</MudTh>
+                    <MudTh Class="table-header">Logo</MudTh>
+                    <MudTh Class="table-header">Status</MudTh>
+                    <MudTh Class="table-header">Action</MudTh>
+                </HeaderContent>
+
+                <RowTemplate>
+                    <MudTd DataLabel="ID" Style="max-width: 50px;">@context.Id</MudTd>
+                    <MudTd DataLabel="Name" Class="table-data">@context.PaymentName</MudTd>
+                    <MudTd DataLabel="Logo" Class="align-center gap-2 table-data">
+                        <MudTd DataLabel="Image" Class="d-flex justify-center align-center" Style="gap:8px;">
+                            <MudImage Src="@context.ImageUrl"
+                                      Alt="@context.PaymentName"
+                                      Width="50" Height="50"
+                                      Style="width: 50px !important; height: 50px !important; object-fit:cover; border-radius:4px; background-color: transparent;" />
+                        </MudTd>
+
+                    </MudTd>
+                    <MudTd DataLabel="Status" Class="text-center">
+                        @if (context.IsActivated)
+                        {
+                            <MudChip T="string" Color="Color.Success" Size="Size.Medium" Variant="Variant.Filled" Style="display: block; margin: auto; width: fit-content;">Active</MudChip>
+                        }
+                        else
+                        {
+                            <MudChip T="string" Color="Color.Error" Size="Size.Medium" Variant="Variant.Filled" Style="display: block; margin: auto; width: fit-content;">Inactive</MudChip>
+                        }
+                    </MudTd>
+                    <MudTd>
+                        <div style="display: block; margin: auto; width: fit-content;">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Color="Color.Warning"
+                                       OnClick="@(() => EditPaymentMethod(context))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                       Color="Color.Error"
+                                       OnClick="@(() => DeletePaymentMethod(context))" />
+                        </div>
+                    </MudTd>
+                </RowTemplate>
+
+                <PagerContent>
+                    <!-- Pagination Controls -->
+                    <MudGrid Class="mt-4 pa-4" Justify="Justify.FlexEnd">
+                        <MudItem>
+                            <MudText Typo="Typo.body2">
+                                Showing @((_pageNumber - 1) * _pageSize + 1) to @Math.Min(_pageNumber * _pageSize, _totalRecords)
+                                of @_totalRecords courses
+                            </MudText>
+                        </MudItem>
+                        <MudItem>
+                            <MudPagination Color="Color.Success" Size="Size.Small" Count="_totalPages" Selected="_pageNumber" SelectedChanged="OnPageChanged" ShowPageButtons="false" ShowFirstButton="true" ShowLastButton="true" />
+                        </MudItem>
+                        <MudItem>
+                            <MudSelect @bind-Value="_pageSize"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense">
+                                <MudSelectItem Value="5">5</MudSelectItem>
+                                <MudSelectItem Value="10">10</MudSelectItem>
+                                <MudSelectItem Value="20">20</MudSelectItem>
+                                <MudSelectItem Value="50">50</MudSelectItem>
+                                @if (_totalRecords > 0)
+                                {
+                                    <MudSelectItem Value="@_totalRecords">All (@_totalRecords)</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                    </MudGrid>
+                </PagerContent>
+            </MudTable>
+        }
+</MudPaper>
+</ProtectedRoute>
+@code {
+    private List<PaymentMethodModel> _paymentMethod = new();
+
+    private bool _isLoading = true;
+
+    // pagination
+    private int _pageNumber = 1;
+    private int _totalRecords = 0;
+    private int _totalPages = 0;
+    private int _currentSize = 10;
+
+    private int _pageSize
+    {
+        get => _currentSize;
+        set
+        {
+            if (_currentSize != value)
+            {
+                _currentSize = value;
+                _pageNumber = 1;
+
+
+                InvokeAsync(async () =>
+                {
+                    await LoadPayments();
+                });
+            }
+        }
+    }
+
+    // Sorting & Search
+    private string _sortBy = "id";
+    private string _sortDirection = "asc";
+    private string _searchText = string.Empty;
+    private System.Timers.Timer? _searchTimer;
+
+    private bool hasInitialized = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !hasInitialized)
+        {
+            // var token = await JS.InvokeAsync<string>("localStorage.getItem", "accessToken");
+            var token = await TokenService.GetAccessTokenAsync();
+            Console.WriteLine($"Access Token Payment Method.razor: {token}");
+            if (!string.IsNullOrEmpty(token))
+            {
+                AuthState.IsUserLoggedIn = true;
+            }
+
+            hasInitialized = true;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPayments();
+    }
+
+    private async Task LoadPayments()
+    {
+        _isLoading = true;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            var response = await PaymentsMethod.GetPaymentPerPageAsync(
+                _pageNumber,
+                _pageSize,
+                _sortBy,
+                _sortDirection,
+                string.IsNullOrWhiteSpace(_searchText) ? null : _searchText);
+
+            _paymentMethod = response.Data?.ToList() ?? new List<PaymentMethodModel>();
+            _totalRecords = response.TotalRecords;
+            _totalPages = response.TotalPages;
+
+            _isLoading = false;
+
+            await InvokeAsync(StateHasChanged);
+
+            if (_paymentMethod != null && _paymentMethod.Any())
+            {
+                Console.WriteLine($"✅ Loaded {_paymentMethod.Count} Payment Method (Page {_pageNumber}/{_totalPages})");
+            }
+            else
+            {
+                // Snackbar.Add("No payment methods found.", Severity.Info);
+                Console.WriteLine("⚠️ No payment methods found.");
+            }         
+        }
+        catch(Exception ex)
+        {
+            Console.WriteLine($"❌ Error loading payment methods: {ex}");
+            _isLoading = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task OnPageChanged(int newPage)
+    {
+        _pageNumber = newPage;
+        await LoadPayments();
+    }
+
+    // Add Payment Method
+    private async Task AddPaymentMethod()
+    {
+        var parameters = new DialogParameters { ["PaymentMethod"] = new PaymentMethodModel(), ["IsEditMode"] = false };
+        var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small };
+        var dialog = DialogService.Show<PaymentMethodAdminDialog>("Add Payment Method", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled && result.Data is PaymentMethodModel newMethod)
+        {
+            _paymentMethod.Add(newMethod);
+            
+
+            await LoadPayments();
+            Snackbar.Add($"Data Payment Method berhasil disimpan!", Severity.Success);
+        }
+    }
+
+    // Edit
+    private async Task EditPaymentMethod(PaymentMethodModel method)
+    {
+        var parameters = new DialogParameters { ["PaymentMethod"] = method, ["IsEditMode"] = true };
+        var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small };
+        var dialog = DialogService.Show<PaymentMethodAdminDialog>("Edit Payment Method", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled && result.Data is PaymentMethodModel updated)
+        {
+            var index = _paymentMethod.FindIndex(c => c.Id == updated.Id);
+            if (index >= 0)
+            {
+                _paymentMethod[index] = updated;
+                await LoadPayments();
+                Snackbar.Add($"Data Payment Method berhasil disimpan!", Severity.Success);
+            }
+        }
+    }
+
+    private async Task DeletePaymentMethod(PaymentMethodModel method)
+    {
+        bool? confirm = await DialogService.ShowMessageBox(
+            "Konfirmasi Hapus",
+            $"Apakah Anda yakin ingin menghapus data '{method.PaymentName}'?",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (confirm == true)
+        {
+            try
+            {
+                var success = await PaymentsMethod.DeletePaymentAsync(method.Id);
+
+                if (success)
+                {
+                    if (!string.IsNullOrEmpty(method.ImageUrl))
+                    {
+                        string imagePath = Path.Combine(WebHostEnvironment.WebRootPath, method.ImageUrl.Replace('/', Path.DirectorySeparatorChar));
+                        if (File.Exists(imagePath))
+                        {
+                            try
+                            {
+                                File.Delete(imagePath);
+                            }
+                            catch (Exception fileEx)
+                            {
+                                Console.WriteLine($"Gagal menghapus file lokal: {fileEx.Message}");
+                            }
+                        }
+                    }
+
+                    Snackbar.Add("Berhasil menghapus Data Payment Method", Severity.Success);
+                    await LoadPayments();
+                    
+                    // Jika setelah hapus data page saat ini kosong dan bukan halaman pertama → pindah ke halaman sebelumnya
+                    if ((_paymentMethod == null || !_paymentMethod.Any()) && _pageNumber > 1)
+                    {
+                        _pageNumber--;
+                        await LoadPayments();
+                    }
+                    // Jika tetap kosong (berarti data sudah habis semua) → pastikan di page pertama
+                    else if ((_paymentMethod == null || !_paymentMethod.Any()) && _pageNumber <= 1)
+                    {
+                        _pageNumber = 1;
+                        await LoadPayments();
+                    }
+                }
+                else
+                {
+                    Snackbar.Add("Gagal menghapus Data Payment Method", Severity.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Error menghapus Data Payment Method: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+}

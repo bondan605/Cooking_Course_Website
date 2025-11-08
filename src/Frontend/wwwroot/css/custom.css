@@ -1,0 +1,839 @@
+body {
+        margin: 0;
+        font-family: "Montserrat", sans-serif;
+        background: #fff;
+        overflow-x: hidden;
+    }
+
+    .app-bar{
+      background: white;
+    }
+
+    .hero-section h2{
+      font-family: "Montserrat", sans-serif;
+      font-size: 32px;
+      font-weight: 600;
+      color: white;
+      text-align: center;
+    }
+    .hero-section p{
+      margin-top: 27px;
+      font-family: "Montserrat", sans-serif;
+      font-size: 24px;
+      font-weight: 400;
+      color: white;
+      text-align: center;
+    }
+
+    .custom-paper {
+    border: 1px solid #BDBDBD;
+    border-radius: 20px;
+    }
+
+    .custom-paper h3{
+      color: #FABC1D;
+      font-family: "Montserrat", sans-serif;
+      font-size: 48px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .custom-paper p{
+      margin-top: 31px;
+      color: #5B4947;
+      font-family: "Montserrat", sans-serif;
+      font-size: 16px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .professional-classes h3{
+      text-align: center;
+      color: #5B4947;
+      font-family: "Montserrat", sans-serif;
+      font-size: 32px;
+      font-weight: 600;
+      margin-bottom: 60px;
+    }
+
+    .title-category{
+      color: #828282;
+      font-family: "Montserrat", sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+    }
+
+    .title{
+      font-family: "Montserrat", sans-serif;
+      font-size: 20px;
+      font-weight: 600; 
+      color: #5B4947;
+    }
+
+    .price{
+      color: #FABC1D;
+      font-family: "Montserrat", sans-serif;
+      font-size: 20px;
+      font-weight: 600;
+      margin-top: 20px;
+    }
+
+    .benefit-title{
+      font-family: "Montserrat", sans-serif;
+      font-size: 40px;
+      font-weight: 600; 
+      color: white;
+    }
+
+    .benefit-desc{
+      margin-top: 24px;
+      font-family: "Montserrat", sans-serif;
+      font-size: 16px;
+      font-weight: 500; 
+      color: white;
+    }
+
+    .food-types h3{
+      text-align: center;
+      color: #5B4947;
+      font-family: "Montserrat", sans-serif;
+      font-size: 32px;
+      font-weight: 600;
+      margin-bottom: 60px;
+      margin-top: 20px;
+    }
+
+    .food-types .img{
+      border-radius: 8px;
+    }
+
+    .food-types h4{
+      text-align: center;
+      color: black;
+      font-family: "Inter", sans-serif;
+      font-size: 24px;
+      font-weight: 400;
+      margin-top: 24px;
+    }
+
+    .login-btn {
+        font-family: "Montserrat", sans-serif;
+        font-size: 16px;
+        font-weight: 500;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 1px solid #5b4947;
+        background: transparent;
+        color: #5b4947;
+        transition: background-color 0.5s, border-color 0.5s;
+    }
+
+    .login-btn:hover {
+        background: #fabc1d;
+        border: none;
+    }
+
+    .register-btn {
+        font-family: "Montserrat", sans-serif;
+        font-size: 16px;
+        font-weight: 500;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        background: #fabc1d;
+        border: none;
+        color: #5b4947;
+        transition: background-color 0.5s, border-color 0.5s;
+    }
+
+    .register-btn:hover {
+        background: transparent;
+        border: 1px solid #5b4947;
+    }
+
+    .form-container {
+        max-width: 616px;
+        width: 100%;
+        margin: 50px auto 0 auto;
+        text-align: left;
+        box-sizing: border-box;
+        padding: 0 10px;
+    }
+
+    .form-container h2 {
+        font-size: 24px;
+        font-weight: 500;
+        color: #5b4947;
+        margin-bottom: 16px;
+    }
+
+    .form-container p {
+        margin-bottom: 40px;
+        font-weight: 400;
+        color: #4f4f4f;
+    }
+
+    .form-container .input {
+        display: block;
+        font-weight: 400;
+        width: 100%;
+        padding: 10px 8px;
+        margin-bottom: 24px;
+        border: 1px solid #cfd6e5;
+        border-radius: 4px;
+        font-size: 14px;
+        font-family: "Montserrat", sans-serif;
+        box-sizing: border-box;
+    }
+
+    .form-container .signup-btn {
+        font-family: "Montserrat", sans-serif;
+        background: #fabc1d;
+        border: none;
+        color: #5b4947;
+        padding: 10px 20px;
+        font-size: 16px;
+        border-radius: 8px;
+        margin-top: 10px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: background-color 0.5s, border-color 0.5s;
+    }
+
+    .form-container .signup-btn:hover {
+        border: 1px solid #5b4947;
+        background: transparent;
+    }
+
+    .form-container .footer {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 400;
+        margin-top: 60px;
+        text-align: center;
+        font-size: 16px;
+        color: #000000;
+    }
+
+    .form-container .footer a {
+        text-decoration: none;
+        color: #007bff;
+    }
+
+    .form-container .footer a:hover {
+        text-decoration: underline;
+    }
+
+    .landing-footer{
+      padding: 40px 80px;
+    }
+
+    .landing-footer h5{
+      color: #FABC1D;
+      font-family: "Poppins", sans-serif;
+      font-weight: 500;
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+    .landing-footer p{
+      color: white;
+      font-family: "Poppins", sans-serif;
+      font-weight: 400;
+      font-size: 14px;
+      margin-bottom: 16px;
+      padding-right: 80px;
+    }
+
+    .icon-color{
+      background: #FABC1D;
+      color: #5B4947;
+      transition: background-color 0.5s, color 0.5s, border-color 0.5s;
+    }
+
+    .icon-color:hover{
+      color: #FABC1D;
+      background: transparent;
+      border: 2px solid #FABC1D;
+    }
+
+    ul li{
+      margin-left: 24px;
+      margin-right: 32px;
+      margin-bottom: 10px;
+      font-family: "Poppins", sans-serif;
+      font-weight: 400;
+      font-size: 14px;
+    }
+    @media (max-width: 1024px) {
+        .form-container {
+          width: 80%;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .container {
+          padding: 30px;
+        }
+
+        .form-container {
+          width: 90%;
+        }
+
+
+        .login-btn,
+        .register-btn {
+          font-size: 14px;
+          padding: 8px 16px;
+        }
+
+        .form-container h2 {
+          font-size: 20px;
+        }
+
+        .form-container p {
+          font-size: 13px;
+        }
+
+        .form-container input {
+          font-size: 13px;
+          padding: 10px 12px;
+        }
+
+        .form-container .signup-btn {
+          font-size: 14px;
+          padding: 8px 16px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .container {
+          padding: 20px;
+        }
+
+        .login-btn,
+        .register-btn {
+          font-size: 12px;
+          padding: 6px 12px;
+        }
+
+        .login-btn{
+          margin-right: 10px!important;
+        }
+
+        .form-container h2 {
+          font-size: 18px;
+        }
+
+        .form-container p {
+          font-size: 12px;
+        }
+
+        .form-container input {
+          font-size: 12px;
+          padding: 8px 10px;
+        }
+
+        .form-container .signup-btn {
+          font-size: 12px;
+          padding: 6px 12px;
+        }
+
+        .form-container {
+          width: 100%;
+        }
+        .landing-footer p{
+          padding: 0;
+        }
+        .landing-footer{
+          padding: 0;
+        }
+        .landing-footer h5{
+          font-size: 16px;
+          margin-bottom: 8px;
+        }
+    .landing-footer p{
+          font-size: 12px;
+          margin-bottom: 16px;
+          padding-right: 0;
+        }
+        ul li{
+      margin-left: 16px;
+      margin-right: 24px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .icon-color{
+      height: 35px;
+      width: 35px;
+      margin-bottom: 10px;
+    }
+    .hero-section{
+      height: 137px!important;
+    }
+    .hero-section h2{
+      font-size: 16px;
+    }
+    .hero-section p{
+      margin-top: 13px;
+      font-size: 12px;
+    }
+    .stats-section{
+      margin-top: 35px!important;
+    }
+    .custom-paper{
+      margin-left: 40px;
+      margin-right: 40px;
+      margin-bottom: -15px;
+    }
+    .custom-paper h3{
+      font-size: 24px;
+    }
+
+    .custom-paper p{
+      margin-top: 15px;
+      font-size: 10px;
+    }
+    .professional-classes h3{
+      font-size: 16px;
+      margin-bottom: 30px;
+    }
+
+    .title-category{
+      font-size: 8px;
+    }
+
+    .title{
+      font-size: 14px;
+    }
+
+    .price{
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    .benefit{
+      padding: 10px 6px!important;
+      height: 130px!important;
+    }
+    .benefit-title{
+      font-size: 16px;
+    }
+
+    .benefit-desc{
+      margin-top: 10px;
+      font-size: 8px;
+    }
+    .food-types{
+      padding: 0 20px!important;
+    }
+    .food-types h3{
+      font-size: 16px;
+      margin-bottom: 30px;
+      margin-top: 10px;
+    }
+    .food-types .img{
+      margin: 0 20px;
+    }
+    .food-types h4{
+      font-size: 16px;
+      margin-top: 12px;
+    }
+      }
+
+
+.mud-appbar.mud-appbar-fixed-top {
+    position: fixed;
+    background-color: #ffffff;
+/*    top: 20px;*/
+    padding : 20px;
+}
+
+.mud-elevation-1 {
+    box-shadow: none;
+}
+
+.mud-card-header {
+    display:block;
+    margin-top: 25px;
+}
+
+
+.mud-logo {
+    background: none;
+    Width: 80px;
+    Height:53px; 
+    margin-left: -30px; 
+    transform: scale(1.2); 
+    overflow: hidden; 
+/*    border-radius: 50%;*/
+    object-fit: cover;
+    background-color: transparent;
+}
+
+
+
+.mud-button-secondary {
+    width: 175px;
+    height: 40px;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 16px;
+    text-transform: none;
+    border: 1px solid;
+}
+
+.mud-button-primary {
+    background-color: #fabc1d !important;
+    width: 175px;
+    height: 40px;
+    border: none !important;
+    border-radius: 8px !important;
+    padding: 10px 20px !important;
+    font-size: 16px;
+    text-transform: none;
+    color: var(--mud-palette-surface);
+}
+
+.mud-button-confirm {
+    width: 140px;
+    height: 38px;
+    background-color: #fabc1d !important;
+    border: none !important;
+    border-radius: 8px !important;
+    color: var(--mud-palette-surface);
+    text-transform: none;
+}
+
+.mud-button-cancel {
+    width: 140px;
+    height: 38px;
+    text-transform: none;
+    background-color: transparent;
+    border: 1px solid;
+}
+
+.card-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: auto;
+}
+
+.custom-card {
+    width: 616px;
+    padding: 24px;
+}
+
+.form-title {
+    color: #333333;
+    font-weight: normal;
+    font-size: 29px;
+    margin-top: 50px;
+}
+
+.form-subtitle {
+    margin-top: 10px;
+    margin-bottom: 20px;
+    font-weight: normal;
+    font-size: 20px;
+    color: #4f4f4f;
+}
+
+.custom-input .mud-input-slot {
+    min-height: 33px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+.custom-input .mud-input-root {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+.mud-input-field.mud-input-control-outlined.mud-focused .mud-input-control-input-container:after {
+    border-color: #fabc1d !important;
+}
+
+.mud-input-field.mud-input-control-outlined.mud-focused .mud-input-root {
+    box-shadow: 0 0 0 1px #fabc1d !important;
+}
+
+
+/*Header After login*/
+.mud-button-keranjang {
+/*    width: 36px;
+    height: 36px;*/
+}
+
+
+.mud-button-myClass
+{
+/*    width: 71px;*/
+    height: 25px;
+    padding: 10px;
+
+}
+
+
+.mud-text-asal {
+    font-size: 16px;
+    color: #828282;
+}
+
+.mud-text-secondary {
+    font-size: 20px;
+    font-weight: 600;
+    color: #5B4947;
+    margin-bottom: 50px;
+}
+
+.mud-text-price {
+    color: #FABC1D;
+    font-size: 20px;
+    font-weight: 500;
+}
+
+.card-item {
+    width: 350px;
+    height: 399.33px;
+    border-radius: 2px;
+}
+
+hr {
+    border: none;
+    height: 1px;
+    background-color: #E0E0E0;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    margin-top: 60px !important;
+    margin-bottom: 60px !important;
+}
+
+.footer {
+    margin-top: 100px;
+    background-color: #5B4947;
+    padding: 25px 50px !important;
+    height: auto;
+}
+
+.title-foot {
+    font-size:16px; 
+    color: #FABC1D;
+    margin-bottom: 8px;    
+}
+
+.text-foot {
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 400;
+    text-align: justify;
+}
+
+.display-list {
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px 15px; 
+}
+
+/*.display-list li {
+    width: 100% !important;   
+    box-sizing: border-box;*/
+/*    text-align: center; */
+
+
+
+/*Detail class*/
+
+
+
+.title-class {
+    font-weight: 600 !important; /* SemiBold */
+    font-style: normal !important; /* tidak italic */
+    font-size: 24px !important;
+    line-height: 100% !important;
+    letter-spacing: 0 !important;
+    margin: 0 !important; /* hilangkan margin bawaan jika perlu */
+    color: #333333 !important;
+}
+
+/* CSS override untuk MudSelect */
+.custom-select .mud-input-slot.mud-input-root-outlined {
+    padding: 10.5px 14px !important;
+}
+
+/* Supaya hanya dropdown ini yang berubah */
+.mud-typography-body1 {
+    margin-bottom: 0px !important;
+}
+
+
+.custom-select {
+    width: 300px !important;
+    max-width: 300px !important;
+    min-width: 300px !important;
+}
+
+.btn-add-cart {
+    width: 233.5px !important;
+}
+
+.btn-buy {
+    width: 233.5px !important;
+    color: #5B4947;
+}
+
+h1 {
+    outline: none !important;
+}
+
+
+/*My Invoice*/
+.title-invoice {
+    font-size: 20px !important;
+    font-weight: 600 !important;
+}
+
+.btn-details {
+    width: 180px;
+    height: 37px;
+    font-size: 14px !important;
+    background-color: #fabc1d !important;
+    color: #5B4947 !important;
+    font-weight: 700 !important;
+}
+/* Header styling */
+.custom-table .mud-table-head .mud-table-cell {
+    background-color: #5B4947 !important;
+    color: white !important;
+    text-align: center !important;
+}
+
+/* Semua cell di center */
+.custom-table .mud-table-cell {
+    text-align: center !important;
+}
+
+/* Row genap (even rows) */
+.custom-table .mud-table-body .mud-table-row:nth-child(even) {
+    background-color: #5B494733 !important;
+}
+
+.custom-table .btn-details {
+    text-transform: none;
+}
+
+.card-class-container {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-bottom: 100px;
+}
+
+
+@media (max-width: 540px) {
+  .btn-details {
+    width: 100%;
+  }
+    .mud-appbar {
+        padding: 2px 0px;
+    }
+
+    .mud-appbar .mud-tool-bar {
+        justify-content: center;
+        flex-direction: column;
+    }
+
+    .hide-on-small {
+        display: none !important;
+    }
+
+    .header-logged-in-stack {
+        gap: 10px !important;
+    }
+
+    .profile-menu-icon .mud-icon-root {
+        color: #FABC1D !important;
+    }
+    .menu-size-fix .mud-button-root {
+        padding: 0px !important;
+        min-width: 0px !important; 
+    }
+
+
+
+    .mud-button-secondary, .mud-button-primary, .mud-button-confirm, .mud-button-cancel {
+        width: 100% !important;
+        font-size: 14px;
+        padding: 8px 12px;
+    }
+
+    .custom-card {
+        width: 100% !important;
+        padding: 0 20px !important;
+    }
+
+    .form-title {
+        margin-top: 45px;
+    }
+
+
+    /*  Detail Class*/
+
+    .detail-stack {
+        /* Mengubah tata letak dari baris ke kolom */
+        flex-direction: column !important;
+        /* Pusatkan item secara horizontal (kiri-kanan) */
+        align-items: center !important;
+        /* Hapus margin horizontal agar konten tidak terlalu menjorok ke dalam */
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+
+    .gambar-produk {
+        width: 100% !important; /* Agar gambar memenuhi lebar stack */
+        height: auto !important; /* Tinggi menyesuaikan proporsi */
+        max-width: 300px; /* Batasi lebar maksimum agar gambar tidak terlalu besar pada orientasi landscape tablet kecil */
+        margin-bottom: 20px; /* Tambah jarak ke teks di bawahnya */
+    }
+
+    h1 {
+        text-align: center !important;
+    }
+
+
+    .px-18 {
+        padding-left: 1.5rem !important; 
+        padding-right: 1.5rem !important; 
+    }
+
+    .card-class-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .course-item {
+        display: flex;
+        justify-content: center;
+    }
+    .card-item {
+        width: 90%; 
+        max-width: 400px; 
+        margin: 0 39px;
+    }
+
+    .asian {
+        margin: auto !important;
+    }
+    .font-asia
+    {
+        font-size: 25px !important;
+    }
+
+    .btn-detail-class
+    {
+        margin-top: 8px !important;
+    }
+
+}

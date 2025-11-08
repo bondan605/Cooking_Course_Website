@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login Page</title>
+
+    <!-- Import font Montserrat dari Google Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      /* Reset dasar untuk box-sizing agar lebih konsisten */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      /* Atur default body */
+      body {
+        margin: 0;
+        font-family: "Montserrat", sans-serif;
+      }
+
+      /* Bagian header di atas */
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        max-width: 1280px;
+        width: 100%;
+        height: 86px;
+        margin: 0 auto;
+        padding: 8px 50px;
+        background: #fff;
+      }
+
+      /* Logo aplikasi */
+      .logo {
+        width: 100px;
+        height: 100px;
+        object-fit: contain;
+      }
+
+      /* Grup tombol login & register */
+      .btn-group {
+        display: flex;
+        gap: 40px;
+        align-items: center;
+      }
+
+      /* Tombol default */
+      .btn {
+        width: 175px;
+        border-radius: 8px;
+        border: 1px solid #5b4947;
+        padding: 10px 20px;
+        font-weight: 500;
+        font-size: 16px;
+        color: #5b4947;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        cursor: pointer;
+        background: transparent;
+      }
+
+      /* Tombol utama (Register) */
+      .btn-primary {
+        width: 175px;
+        border-radius: 8px;
+        padding: 10px 20px;
+        font-weight: 500;
+        font-size: 16px;
+        color: #5b4947;
+        background: #fabc1d;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        text-decoration: none;
+      }
+
+      /* Kontainer utama isi halaman */
+      .container {
+        max-width: 616px;
+        width: 100%;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+
+      /* Judul form login */
+      h2 {
+        font-size: 24px;
+        font-weight: 500;
+        color: #5b4947;
+        margin: 0 0 8px 0;
+      }
+
+      /* Subteks di bawah judul */
+      p.subtext {
+        margin: 0 0 24px 0;
+        color: #4f4f4f;
+        font-size: 16px;
+      }
+
+      /* Form login */
+      form {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        gap: 24px;
+      }
+
+      /* Input email & password */
+      input {
+        width: 100%;
+        height: 34px;
+        border-radius: 4px;
+        padding: 8px;
+        border: 1px solid #cfd6e5;
+        font-size: 15px;
+      }
+
+      /* Placeholder input */
+      input::placeholder {
+        color: #9aa4b2;
+        font-size: 15px;
+      }
+
+      /* Link lupa password */
+      .forgot {
+        color: #790b0a;
+        font-size: 16px;
+        margin-top: 4px;
+      }
+
+      .forgot a {
+        color: #007bff;
+        text-decoration: none;
+      }
+
+      /* Area tombol login di dalam form */
+      .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        width: 100%;
+      }
+
+      /* Tombol login */
+      .btn-login {
+        width: 140px;
+        height: 38px;
+        border-radius: 8px;
+        padding: 10px;
+        font-weight: 500;
+        font-size: 15px;
+        color: #5b4947;
+        background: #fabc1d;
+        border: 1px solid rgba(0, 0, 0, 0.15);
+        cursor: pointer;
+      }
+
+      /* Teks bagian bawah (Sign up) */
+      .signup {
+        text-align: center;
+        margin-top: 50px;
+        font-size: 16px;
+        color: #000;
+      }
+
+      .signup a {
+        color: #007bff;
+        text-decoration: none;
+      }
+
+  /* Responsive untuk layar kecil*/
+  @media (max-width: 540px) {
+    header {
+      padding: 8px 12px;
+    }
+
+    .logo {
+      width: 60px;  
+      height: auto;
+    }
+
+    .btn,
+    .btn-primary {
+      width: auto;        
+      padding: 6px 12px;  
+      font-size: 14px;    
+    }
+
+    .btn-group {
+      gap: 8px;           
+    }
+  }
+    </style>
+  </head>
+  <body>
+    <!-- Header berisi logo dan tombol navigasi -->
+    <header>
+      <a href="index.html"
+        ><img src="images/Soup_Logo.svg" alt="Logo" class="logo"
+      /></a>
+      <div class="btn-group">
+        <a class="btn" href="login.html">Login</a>
+        <a class="btn btn-primary" href="register.html">Register</a>
+      </div>
+    </header>
+
+    <!-- Kontainer utama form login -->
+    <div class="container">
+      <h2>Welcome Back! Chef</h2>
+      <p class="subtext">Please login first</p>
+
+      <!-- Form login -->
+      <form>
+        <input type="email" placeholder="Email" required />
+        <input type="password" placeholder="Password" required />
+
+        <!-- Lupa password -->
+        <div class="forgot">
+          Forgot Password? <a href="forgot_password.html">Click Here</a>
+        </div>
+
+        <!-- Tombol login -->
+        <div class="form-actions">
+          <button type="submit" class="btn-login">Login</button>
+        </div>
+      </form>
+
+      <!-- Ajak user buat daftar kalau belum punya akun -->
+      <p class="signup">
+        Don't have account? <a href="register.html">Sign Up here</a>
+      </p>
+    </div>
+  </body>
+</html>

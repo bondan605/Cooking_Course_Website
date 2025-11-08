@@ -1,0 +1,34 @@
+# SDK only - butuh tools lengkap
+FROM mcr.microsoft.com/dotnet/sdk:9.0
+WORKDIR /src
+
+# Install SQL Server tools (untuk create database)
+RUN apt-get update && \
+    apt-get install -y curl gnupg apt-transport-https && \
+    curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg && \
+    echo "deb [signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/debian/12/prod bookworm main" > /etc/apt/sources.list.d/mssql-release.list && \
+    apt-get update && \
+    ACCEPT_EULA=Y apt-get install -y mssql-tools18 && \
+    apt-get clean
+
+# Add sqlcmd to PATH
+ENV PATH="/opt/mssql-tools18/bin:${PATH}"
+
+# Copy dan restore project
+COPY ["src/06.WebAPI/MyApp.WebAPI.csproj", "src/06.WebAPI/"]
+# ... copy semua csproj
+RUN dotnet restore "src/06.WebAPI/MyApp.WebAPI.csproj"
+
+# Copy source code
+COPY src/ src/
+
+# Install EF Core tools (untuk migration)
+RUN dotnet tool install --global dotnet-ef --version 9.* && \
+    ln -s /root/.dotnet/tools/dotnet-ef /usr/local/bin/dotnet-ef
+
+# Build project (perlu compiled code untuk migration)
+WORKDIR /src/src/06.WebAPI
+RUN dotnet build "MyApp.WebAPI.csproj" -c Release -o /app/build
+
+WORKDIR /src
+CMD ["/bin/bash"]

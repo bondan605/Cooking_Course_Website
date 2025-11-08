@@ -1,0 +1,337 @@
+@using System.Text.Json
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Forms
+@using Frontend.Models
+@using Frontend.Services.Interface
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment WebHostEnvironment
+@inject ICategoryService CategoryService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form">
+            <MudTextField T="string"
+                          Label="Name"
+                          @bind-Value="_model.CategoryName"
+                          For="@(() => _model.CategoryName)"
+                          Required="true"
+                          RequiredError="Nama kategori wajib diisi."
+                          Immediate="true"
+                          Class="mb-3" />
+
+            <MudTextField T="string"
+                          Label="Description"
+                          @bind-Value="_model.Description"
+                          For="@(() => _model.Description)"
+                          Required="true"
+                          RequiredError="Deskripsi wajib diisi."
+                          AutoGrow MaxLines="3"
+                          Immediate="true"
+                          Class="mb-3" />
+            <MudSwitch @bind-Value="_model.IsActivated"
+                       Color="@(_model.IsActivated ? Color.Success : Color.Error)"
+                       Class="mt-3">
+                       <span>@(_model.IsActivated ? "Active" : "Inactive")</span>
+            </MudSwitch>
+
+            @* Image Upload menggunakan MudFileUpload *@
+            <MudText Typo="Typo.subtitle2" Class="mt-2 mb-2">Upload Image<span style="color:red">*</span></MudText>
+            <MudFileUpload T="IBrowserFile"
+                           Accept="image/*"
+                           FilesChanged="OnFileSelected"
+                           MaximumFileCount="1">
+                <ActivatorContent>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               FullWidth
+                               Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.CloudUpload">
+                        Choose File
+                    </MudButton>
+                </ActivatorContent>
+            </MudFileUpload>
+
+            @if (_imageError)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Error">
+                    Gambar wajib diupload!
+                </MudText>
+            }
+
+            @if (!string.IsNullOrEmpty(_imagePreview))
+            {
+                <div style="width:100%; height:120px; border: 1px solid #ccc; border-radius: 8px; overflow: hidden; margin-top: 12px;">
+                    <img src="@_imagePreview"
+                         alt="Preview"
+                         style="width: 100%; height: 100%; object-fit: contain; background: white;" />
+                </div>
+            }
+
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Color="Color.Dark" OnClick="Cancel" Variant="Variant.Text">
+            Cancel
+        </MudButton>
+        <MudButton Color="Color.Success"
+                   OnClick="Save"
+                   Variant="Variant.Filled">
+            @(IsEditMode ? "Update" : "Create")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public CategoryModel? Category { get; set; }
+    [Parameter] public bool IsEditMode { get; set; }
+
+    private CategoryCreateUpdateModel _model = new();
+    private CategoryCreateUpdateModel? _originalModel;
+    private MudForm? _form;
+    private string? _imagePreview;
+    private IBrowserFile? _selectedFile; // Menggantikan _selectedFile lama, menampung file baru
+    private string? _selectedFileName; // Mirip CourseAdminDialog untuk nama file
+    private bool _imageError = false;
+
+    protected override void OnInitialized()
+    {
+        if (Category != null)
+        {
+            _model = new CategoryCreateUpdateModel
+            {
+                CategoryName = Category.CategoryName,
+                Description = Category.Description,
+                IsActivated = Category.IsActivated,
+                ImageUrl = Category.ImageUrl
+            };
+
+            // Buat salinan awal untuk deteksi perubahan
+            string json = JsonSerializer.Serialize(_model);
+            _originalModel = JsonSerializer.Deserialize<CategoryCreateUpdateModel>(json);
+
+            if (!string.IsNullOrEmpty(Category.ImageUrl))
+            {
+                // Mengubah path agar sesuai dengan yang diharapkan oleh browser/server
+                _imagePreview = Category.ImageUrl.StartsWith("data:")
+                    ? Category.ImageUrl
+                    : $"{Category.ImageUrl}"; // Asumsi ImageUrl sudah relatif ke wwwroot
+            }
+        }
+    }
+
+    // Mengganti OnFileSelected lama dengan signature yang kompatibel dengan MudFileUpload
+    private async Task OnFileSelected(IBrowserFile file)
+    {
+        _selectedFile = file; // Simpan file untuk proses upload di Save
+        _selectedFileName = file.Name; // Simpan nama file untuk tampilan
+        if (_selectedFile == null) return;
+
+        try
+        {
+            const long maxSize = 5 * 1024 * 1024; // 5 MB
+            if (file.Size > maxSize)
+            {
+                Snackbar.Add("Ukuran file harus kurang dari 5MB.", Severity.Warning);
+                _selectedFile = null;
+                _selectedFileName = null;
+                _imagePreview = IsEditMode ? _model.ImageUrl : null; // Kembalikan preview lama jika mode edit
+                return;
+            }
+
+            var allowedTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp", "image/svg+xml" };
+            if (!allowedTypes.Contains(file.ContentType.ToLower()))
+            {
+                Snackbar.Add("Only image files are allowed (JPEG, PNG, GIF, WebP, SVG)", Severity.Warning);
+                _selectedFile = null;
+                _selectedFileName = null;
+                _imagePreview = IsEditMode ? _model.ImageUrl : null;
+                return;
+            }
+
+            // Preview gambar menggunakan base64
+            using var stream = _selectedFile.OpenReadStream(maxSize);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+
+            var bytes = ms.ToArray();
+            _imagePreview = $"data:{_selectedFile.ContentType};base64,{Convert.ToBase64String(bytes)}";
+            
+            _imageError = false; // ✅ hilangkan pesan error
+            StateHasChanged();
+
+            Snackbar.Add("Image uploaded successfully", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Upload Error] {ex.Message}");
+            Snackbar.Add("Gagal upload gambar. " + ex.Message, Severity.Error);
+            _selectedFile = null;
+            _selectedFileName = null;
+            _imagePreview = IsEditMode ? _model.ImageUrl : null;
+        }
+    }
+
+    private bool HasCategoryChanged()
+    {
+        if (!IsEditMode || _originalModel == null)
+            return true; // mode create selalu dianggap berubah
+
+        // Bandingkan properti satu per satu
+        if (_model.CategoryName != _originalModel.CategoryName) return true;
+        if (_model.Description != _originalModel.Description) return true;
+        if (_model.IsActivated != _originalModel.IsActivated) return true;
+        if (_selectedFile != null) return true; // ada file baru diupload
+
+        // Perlu membandingkan ImageUrl, tapi hanya jika tidak ada file baru
+        if (_selectedFile == null && _model.ImageUrl != _originalModel.ImageUrl) return true;
+
+        return false; // tidak ada perubahan
+    }
+
+    private async Task Save()
+    {
+        await _form!.Validate();
+
+        bool imageValid = !string.IsNullOrEmpty(_model.ImageUrl) || _selectedFile != null;
+        _imageError = !imageValid; // Tandai error upload jika belum ada gambar
+
+        if (!_form.IsValid || !imageValid)
+        {
+            if (!_form.IsValid)
+                Snackbar.Add("Periksa kembali input yang wajib diisi.", Severity.Error);
+            if (!imageValid)
+                Snackbar.Add("Gambar wajib diupload sebelum menyimpan.", Severity.Error);
+            return;
+        }
+
+        // ✅ Jika sedang edit dan tidak ada perubahan
+        if (IsEditMode && !HasCategoryChanged())
+        {
+            Snackbar.Add("Tidak ada perubahan yang terdeteksi.", Severity.Info);
+            return;
+        }
+
+        string? tempImagePath = null;
+
+        try
+        {
+            // Upload file jika ada file baru
+            if (_selectedFile != null)
+            {
+                var folderPath = Path.Combine(WebHostEnvironment.WebRootPath, "images", "category");
+                if (!Directory.Exists(folderPath))
+                    Directory.CreateDirectory(folderPath);
+
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(_selectedFile.Name)}";
+                var savePath = Path.Combine(folderPath, fileName);
+
+                // Hapus gambar lama jika ada dan sedang mode edit
+                if (IsEditMode && !string.IsNullOrEmpty(Category?.ImageUrl))
+                {
+                    var oldFilePath = Path.Combine(WebHostEnvironment.WebRootPath, Category.ImageUrl.Replace('/', Path.DirectorySeparatorChar));
+                    if (File.Exists(oldFilePath))
+                    {
+                        File.Delete(oldFilePath);
+                    }
+                }
+
+                using var stream = _selectedFile.OpenReadStream(_selectedFile.Size); // Menggunakan ukuran file sebenarnya
+                using var fs = new FileStream(savePath, FileMode.Create);
+                await stream.CopyToAsync(fs);
+
+                tempImagePath = savePath;
+                _model.ImageUrl = $"images/category/{fileName}"; // Simpan path relatif untuk database
+            }
+
+            // Kirim ke API
+            CategoryModel? savedCategory;
+            if (IsEditMode)
+                savedCategory = await CategoryService.UpdateCategoryAsync(Category!.CategoryId, _model);
+            else
+                savedCategory = await CategoryService.CreateCategoryAsync(_model);
+
+            if (savedCategory != null)
+            {
+                Snackbar.Add($"Data kategori berhasil disimpan!", Severity.Success);
+                MudDialog.Close(DialogResult.Ok(savedCategory));
+            }
+            else
+            {
+                // Rollback file upload jika API gagal
+                if (tempImagePath != null && File.Exists(tempImagePath))
+                    File.Delete(tempImagePath);
+
+                Snackbar.Add("Gagal menyimpan data kategori.", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Save Error] {ex.Message}");
+
+            if (tempImagePath != null && File.Exists(tempImagePath))
+                File.Delete(tempImagePath);
+
+            string errorMessage = ex.Message;
+
+            // 🧹 Bersihkan lapisan duplikat "Gagal menyimpan kategori:"
+            while (errorMessage.Contains("Gagal menyimpan kategori:", StringComparison.OrdinalIgnoreCase))
+            {
+                int index = errorMessage.IndexOf("Gagal menyimpan kategori:", StringComparison.OrdinalIgnoreCase);
+                errorMessage = errorMessage[(index + "Gagal menyimpan kategori:".Length)..].Trim();
+            }
+
+            // 🔍 Coba parsing JSON kalau masih ada JSON-nya
+            try
+            {
+                if (errorMessage.StartsWith("{") && errorMessage.EndsWith("}"))
+                {
+                    var jsonDoc = JsonDocument.Parse(errorMessage);
+                    if (jsonDoc.RootElement.TryGetProperty("message", out var messageElement))
+                    {
+                        errorMessage = messageElement.GetString() ?? errorMessage;
+                    }
+                }
+            }
+            catch
+            {
+                // Kalau bukan JSON valid, biarkan saja
+            }
+
+            // 🧠 Tambahkan nama kategori kalau error duplikat
+            if (errorMessage.Contains("sudah digunakan", StringComparison.OrdinalIgnoreCase)
+                && !errorMessage.Contains(_model.CategoryName, StringComparison.OrdinalIgnoreCase))
+            {
+                errorMessage = $"{_model.CategoryName} sudah digunakan oleh kategori lain.";
+            }
+
+            // 🎨 Tentukan tipe snackbar
+            var severity = Severity.Error;
+            if (errorMessage.Contains("sudah digunakan", StringComparison.OrdinalIgnoreCase))
+                severity = Severity.Error;
+            else if (errorMessage.Contains("tidak ada perubahan", StringComparison.OrdinalIgnoreCase))
+                severity = Severity.Info;
+
+            // 🗯️ Tampilkan snackbar rapi
+           // 🗯️ Tampilkan snackbar rapi tanpa prefix tambahan bila pesan sudah jelas
+            string finalMessage;
+
+            if (errorMessage.Contains("sudah digunakan", StringComparison.OrdinalIgnoreCase))
+            {
+                finalMessage = $"Nama kategori '{_model.CategoryName.Trim().ToLower()}' sudah digunakan oleh kategori lain.";
+            }
+            else if (IsEditMode)
+            {
+                finalMessage = $"Gagal memperbarui kategori: {errorMessage}";
+            }
+            else
+            {
+                finalMessage = $"Gagal menyimpan kategori: {errorMessage}";
+            }
+
+            Snackbar.Add(finalMessage, severity);
+        }
+    }
+    private void Cancel() => MudDialog.Cancel();
+}

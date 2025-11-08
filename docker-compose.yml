@@ -1,0 +1,39 @@
+version: "3.7"
+
+services:
+  sonarqube:
+    image: sonarqube:community
+    container_name: sonarqube
+    ports:
+      - "9000:9000"
+    env_file:
+      - .env
+    environment:
+      - SONAR_JDBC_URL=jdbc:postgresql://db:5432/sonarsoup
+      - SONAR_JDBC_USERNAME=sonarsoup
+      - SONAR_JDBC_PASSWORD=sonarsoup
+    depends_on:
+      - db
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    restart: unless-stopped
+    mem_limit: 4g
+
+  db:
+    image: postgres:15
+    container_name: sonarsoupdb
+    environment:
+      - POSTGRES_USER=sonarsoup
+      - POSTGRES_PASSWORD=sonarsoup
+      - POSTGRES_DB=sonarsoup
+    volumes:
+      - postgresql_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+  postgresql_data:

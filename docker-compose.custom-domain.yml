@@ -1,0 +1,156 @@
+services:
+  # ==========================================
+  # Database - SQL Server
+  # ==========================================
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: soup-db
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong!Passw0rd123
+      - MSSQL_PID=Developer
+    ports:
+      - "1434:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong!Passw0rd123' -C -Q 'SELECT 1' -b -t 1 2>&1 || exit 1",
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - soup-network
+
+  # ==========================================
+  # Database Migration Service
+  # ==========================================
+  db-migration:
+    build:
+      context: .
+      dockerfile: src/06.WebAPI/Dockerfile.migration
+    container_name: soup-db-migration
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=db;Database=SoupDbApi;User Id=sa;Password=YourStrong!Passw0rd123;TrustServerCertificate=true;Encrypt=False
+      - ASPNETCORE_ENVIRONMENT=Development
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./src/06.WebAPI/create-db.sql:/app/create-db.sql:ro
+    command: >
+      bash -c "
+      echo '⏳ Menunggu SQL Server siap...' &&
+      sleep 10 &&
+      echo '🛠️ Membuat database jika belum ada...' &&
+      /opt/mssql-tools18/bin/sqlcmd -S db -U sa -P 'YourStrong!Passw0rd123' -C -i /app/create-db.sql &&
+      echo '✅ Database siap' &&
+      echo '🚀 Menjalankan migrasi EF Core...' &&
+      cd /src/src/06.WebAPI &&
+      dotnet ef database update --no-build --verbose &&
+      echo '✅ Migrasi berhasil diselesaikan!' &&
+      echo '🎉 Setup database selesai. Container akan berhenti.'
+      "
+    restart: "no"
+    networks:
+      - soup-network
+
+  # ==========================================
+  # Backend API
+  # ==========================================
+  api:
+    build:
+      context: .
+      dockerfile: src/06.WebAPI/Dockerfile
+    container_name: soup-api
+    environment:
+      - DOTNET_RUNNING_IN_CONTAINER=true
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - ASPNETCORE_URLS=http://+:80
+      - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+      # Database connection
+      - ConnectionStrings__DefaultConnection=Server=db;Database=SoupDbApi;User Id=sa;Password=YourStrong!Passw0rd123;TrustServerCertificate=true;Encrypt=False
+      - ConnectionStrings__LinqConnection=Server=db;Database=SoupDbApi;User Id=sa;Password=YourStrong!Passw0rd123;TrustServerCertificate=true;Encrypt=False
+      # Client settings
+      - ClientSettings__ApiBaseUrl=http://api.soup.com:5000
+      - ClientSettings__FrontendUrl=http://soup.com
+      - ClientSettings__ResetPasswordUrlBase=http://soup.com/new-password
+      - ClientSettings__EmailConfirmationUrlBase=http://api.soup.com:5000/api/Auth/confirm-email
+      # Email settings
+      - EmailSettings__From=noreply@soupapp.com
+      - EmailSettings__SmtpServer=sandbox.smtp.mailtrap.io
+      - EmailSettings__Port=2525
+      - EmailSettings__Username=ganti-dengan-username-mailtrapmu
+      - EmailSettings__Password=ganti-dengan-password-mailtrapmu
+      # JWT settings
+      - JwtSettings__SecretKey=pOrbrB@{IHUXO2}dJM4c-b1L#[YUT#6eT?5kh{}F[3myYWsCTA*&f)HDgHH?u0zy
+    volumes:
+      - api_uploads:/app/wwwroot/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      db-migration:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - soup-network
+    ports:
+      - "5000:80"
+
+  # ==========================================
+  # Frontend - Blazor Server
+  # ==========================================
+  frontend:
+    build:
+      context: ./src/Frontend
+      dockerfile: Dockerfile
+    container_name: soup-frontend
+    environment:
+      - DOTNET_RUNNING_IN_CONTAINER=true
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - ASPNETCORE_URLS=http://+:80
+      - ApiBaseUrl=http://api:80
+    volumes:
+      - ./src/Frontend:/app/src
+      - frontend_uploads:/app/wwwroot/images
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - soup-network
+
+  # ==========================================
+  # Nginx Reverse Proxy
+  # ==========================================
+  nginx:
+    image: nginx:alpine
+    container_name: soup-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      - frontend
+      - api
+    restart: unless-stopped
+    networks:
+      - soup-network
+
+volumes:
+  sqlserver_data:
+  nginx_logs:
+  api_uploads:
+  frontend_uploads:
+
+networks:
+  soup-network:
+    name: soup-network
+    driver: bridge

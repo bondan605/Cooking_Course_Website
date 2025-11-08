@@ -1,0 +1,205 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+@using Frontend.Services
+@inject AuthenticationStateService AuthState
+@inject HttpClient Http
+@using System.Text
+@using System.Text.Json
+
+
+<MudThemeProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+<MudPopoverProvider />
+
+<style>
+    /* Flex layout: icon + teks sejajar */
+    .mud-nav-link.nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px; /* jarak icon-teks */
+        padding: 6px 12px;
+        border-radius: 6px;
+    }
+
+    /* Icon selalu hijau */
+        .nav-icon {
+            color: #4CAF50 !important;
+            font-size: 20px;
+            line-height: 1;
+            position: relative;
+            top: 4px;   /* geser sedikit ke bawah */
+        }
+
+    /* Saat aktif */
+    .active-green {
+        color: #4CAF50 !important;
+        font-weight: bold !important;
+        background-color: #E8F5E9 !important;
+    }
+
+    /* Hover */
+    .mud-nav-link.nav-item:hover {
+        background-color: #F1F8F6;
+    }
+
+    .page-body {
+        background-color: #E8F5E9; /* ganti warna body */
+        min-height: 100vh;        /* biar penuh 1 layar */
+        padding: 16px;
+    }
+
+    .layout-color {
+        background-color: #E8F5E9;
+    }
+</style>
+
+<ProtectedRoute RequiredRole="ADMIN">
+<MudLayout>
+
+    <!-- APPBAR ATAS -->
+    <MudAppBar Elevation="1" Position="Position.Static"
+           Style="background-color: #4CAF50; color: white; height: 48px; padding: 0 16px;">
+        <MudText Typo="Typo.h6" Class="ml-2">Dashboard</MudText>
+    </MudAppBar>
+
+    <!-- SIDEBAR -->
+    <MudDrawer @bind-Open="@_open" 
+               Elevation="1"
+               Variant="DrawerVariant.Mini">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" OnClick="ToggleDrawer" Color="Color.Inherit" Style="margin-left:auto;"/>
+        @if (_open)
+        {
+    <MudNavMenu Class="mt-n2">
+        <MudDivider Class="my-2" />
+        <MudText Typo="Typo.subtitle2" 
+                Class="mud-nav-link font-weight-bold mt-2 mb-4 d-flex align-center justify-center">
+            Main Menu
+        </MudText>
+
+        <MudNavLink Href="/dashboard" 
+                    Color="Color.Inherit"
+                    Match="NavLinkMatch.All"
+                    ActiveClass="active-green"
+                    Class="nav-item">
+            <MudIcon Icon="@Icons.Material.Filled.Dashboard" Class="nav-icon" />
+            <span>Dashboard</span>
+        </MudNavLink>
+
+        <MudNavLink Href="/users" 
+                    Color="Color.Inherit"
+                    Match="NavLinkMatch.All"
+                    ActiveClass="active-green"
+                    Class="nav-item">
+            <MudIcon Icon="@Icons.Material.Filled.People" Class="nav-icon" />
+            <span>Users</span>
+        </MudNavLink>
+
+        <MudNavLink Href="/payment-method" 
+                    Color="Color.Inherit"
+                    Match="NavLinkMatch.All"
+                    ActiveClass="active-green"
+                    Class="nav-item">
+            <MudIcon Icon="@Icons.Material.Filled.CreditCard" Class="nav-icon" />
+            <span>Payment Methods</span>
+        </MudNavLink>
+        <MudNavLink Href="/courses" 
+                    Color="Color.Inherit"
+                    Match="NavLinkMatch.All"
+                    ActiveClass="active-green"
+                    Class="nav-item">
+            <MudIcon Icon="@Icons.Material.Filled.RestaurantMenu" Class="nav-icon" />
+            <span>Courses</span>
+        </MudNavLink>
+
+        <MudNavLink Href="/categories" 
+                    Color="Color.Inherit"
+                    Match="NavLinkMatch.All"
+                    ActiveClass="active-green"
+                    Class="nav-item">
+            <MudIcon Icon="@Icons.Material.Filled.Category" Class="nav-icon" />
+            <span>Categories</span>
+        </MudNavLink>
+
+        <MudDivider Class="my-2" />
+
+        <MudText Typo="Typo.subtitle2" 
+                Class="mud-nav-link font-weight-bold mt-2 mb-2 d-flex align-center justify-center">
+            Action Menu
+        </MudText>
+
+        <MudNavLink OnClick="LogOutAsync" Class="nav-item">
+            <MudIcon Icon="@Icons.Material.Filled.Logout" Class="nav-icon" />
+            <span>Logout</span>
+        </MudNavLink>
+    </MudNavMenu>
+        }
+    </MudDrawer>
+
+    <!-- KONTEN -->
+    <MudMainContent Class="layout-color">
+        <MudContainer MaxWidth="MaxWidth.False" Class="page-body">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+
+</MudLayout>
+</ProtectedRoute>
+@code {
+    private bool _open = false;
+
+    private void ToggleDrawer()
+    {
+        _open = !_open;
+    }
+
+    protected override void OnInitialized()
+    {
+        AuthState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        AuthState.OnChange -= StateHasChanged;
+    }
+
+    private async Task LogOutAsync()
+    {
+        try
+        {
+            // Ambil refresh token dari localStorage
+            var refreshToken = await JS.InvokeAsync<string>("localStorage.getItem", "refreshToken");
+
+            // Hapus token di frontend
+            await JS.InvokeVoidAsync("localStorage.removeItem", "accessToken");
+            await JS.InvokeVoidAsync("localStorage.removeItem", "refreshToken");
+            await JS.InvokeVoidAsync("localStorage.removeItem", "tokenExpiration");
+            await JS.InvokeVoidAsync("localStorage.removeItem", "userRole");
+
+            AuthState.IsUserLoggedIn = false;
+
+            // Kirim request ke backend untuk logout
+            if (!string.IsNullOrEmpty(refreshToken))
+            {
+                var content = new StringContent(
+                JsonSerializer.Serialize(new { refreshToken }),
+                Encoding.UTF8,
+                "application/json"
+                );
+
+                var revokeResponse = await Http.PostAsJsonAsync("api/Auth/logout", new { RefreshToken = refreshToken });
+            }
+
+            // Redirect ke login
+            Navigation.NavigateTo("/login", true);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saat logout: {ex.Message}");
+            // Tetap redirect ke login
+            Navigation.NavigateTo("/login", true);
+        }
+    }
+}
